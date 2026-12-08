@@ -1,0 +1,68 @@
+{
+  "architecture": "Gateway carries device events to ingestion, PostgreSQL and the dashboard.",
+  "requirements": [
+    {
+      "id": "S01-TEMP",
+      "implementation": "Synthetic shape example. Replace with actual implementation.",
+      "evidence_refs": [
+        "SCENARIO.md"
+      ]
+    },
+    {
+      "id": "S01-HUM",
+      "implementation": "Synthetic shape example. Replace with actual implementation.",
+      "evidence_refs": [
+        "SCENARIO.md"
+      ]
+    },
+    {
+      "id": "S01-OCC",
+      "implementation": "Synthetic shape example. Replace with actual implementation.",
+      "evidence_refs": [
+        "SCENARIO.md"
+      ]
+    },
+    {
+      "id": "S01-ENERGY",
+      "implementation": "Synthetic shape example. Replace with actual implementation.",
+      "evidence_refs": [
+        "SCENARIO.md"
+      ]
+    },
+    {
+      "id": "S01-SCHEDULE",
+      "implementation": "Synthetic shape example. Replace with actual implementation.",
+      "evidence_refs": [
+        "SCENARIO.md"
+      ]
+    },
+    {
+      "id": "S01-ACCESS",
+      "implementation": "Synthetic shape example. Replace with actual implementation.",
+      "evidence_refs": [
+        "SCENARIO.md"
+      ]
+    },
+    {
+      "id": "S01-ALERT",
+      "implementation": "Synthetic shape example. Replace with actual implementation.",
+      "evidence_refs": [
+        "SCENARIO.md"
+      ]
+    },
+    {
+      "id": "S01-COST",
+      "implementation": "Synthetic shape example. Replace with actual implementation.",
+      "evidence_refs": [
+        "SCENARIO.md"
+      ]
+    }
+  ],
+  "baseline_differences": "The baseline supports manual rather than scheduled cooling.",
+  "startup_refs": [
+    "README.md",
+    "compose.yaml"
+  ],
+  "responsible_data_handling": "Use synthetic room IDs and restrict control to authorised roles.",
+  "limitations": "This example does not report a completed prototype."
+}

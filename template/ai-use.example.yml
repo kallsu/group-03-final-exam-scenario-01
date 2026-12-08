@@ -1,0 +1,22 @@
+{
+  "student_id": "00000001",
+  "entries": [
+    {
+      "id": "AI-01",
+      "date_utc": "2026-01-01T00:00:00Z",
+      "task_ref": "S01-TEMP",
+      "tool": "Browser WebChat",
+      "purpose": "Draft a fixture",
+      "prompt_excerpt": "Suggest a temperature payload",
+      "response_excerpt": "Use a numeric value",
+      "decision": "adapted",
+      "reason": "Aligned shape with transformer",
+      "output_used": "Synthetic temperature fixture",
+      "verification_method": "Compare fields to transformer",
+      "verification_result": "Synthetic example result",
+      "evidence_refs": [
+        "fixtures/baseline-temperature.json"
+      ]
+    }
+  ]
+}

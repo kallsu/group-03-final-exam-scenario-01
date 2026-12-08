@@ -1,0 +1,70 @@
+# Synthetic domain cases. Map these values to the actual transport and schema.
+cases:
+  - id: S01-TEMP
+    start: {room: room-a, temperature_c: 27, ac: "off", other_room: room-b}
+    input: {temperature_c: 31, threshold_c: 28}
+    sql: "Store one raw event and typed temperature per observation."
+    visible: "Room A AC on, subsequent Room A temperature falls, no command to Room B."
+    reset: "Restore room temperatures and switch AC off."
+  - id: S01-HUM
+    start: {room: room-b, humidity_percent: 60, ventilation: "off"}
+    input: {humidity_percent: 75, threshold_percent: 65}
+    sql: "Store the raw event and typed humidity percent."
+    visible: "Room B fan on, subsequent Room B humidity decreases."
+    reset: "Restore starting humidity and switch ventilation off."
+  - id: S01-OCC
+    start: {room: room-a, light: "on", occupied: true}
+    input: {occupied: false, elapsed_seconds: [299, 300]}
+    sql: "Store the departure and its original timestamp."
+    visible: "Light on at 299 seconds, off at 300 seconds; show reduced on-time."
+    reset: "Reset simulated clock, leave timer and light."
+  - id: S01-ENERGY
+    start: {room: room-b, essential_w: 250, discretionary_w: 200}
+    input: {power_w: 680, limit_w: 600}
+    sql: "Store raw payload and a typed 680 W observation."
+    visible: "Discretionary power off, essential power stays on and total draw falls."
+    reset: "Restore loads and clear control event state."
+  - id: S01-SCHEDULE
+    start: {room: room-a, local_time: "17:59", timezone: Asia/Bangkok, light: "on"}
+    input: {local_time: "18:00", closing_time: "18:00"}
+    sql: "Record scheduled decision with unambiguous timestamp."
+    visible: "Show closing schedule and its applied actuator state."
+    reset: "Reset simulated clock and light."
+  - id: S01-ACCESS
+    start: {room: room-a, light: "off"}
+    input: {roles: [viewer, operator], command: "ON"}
+    sql: "Record authorised and denied outcomes without credentials."
+    visible: "Deny viewer without change, then allow operator and show observed state."
+    reset: "Reset light and account selection."
+  - id: S01-ALERT
+    start: {room: room-b, device: ventilation, health: online}
+    input: {delivered: false, acknowledgement: stale}
+    sql: "Record or correlate safe failure metadata."
+    visible: "Show alert, no false success and visible recovery on reconnection."
+    reset: "Reconnect simulated actuator and verify a fresh status."
+  - id: S01-COST
+    start: {duration_minutes: 60, light_w: 100}
+    input: {baseline_on_minutes: 60, prototype_on_minutes: 40}
+    sql: "Capture the same minute boundaries and on-time inputs for both runs."
+    visible: "Record 20 fewer fixture-minutes in the synthetic comparison; estimate cost separately."
+    reset: "Replay the same input sequence with a fresh simulation clock."
+  - id: F-01
+    input: "Send the baseline-temperature fixture twice with identical UUID and body."
+    sql: "One raw and one processed result for UUID."
+    visible: "Single observed reading and duplicate trace."
+    reset: "Use a fresh UUID and rerun."
+  - id: F-02
+    input: "Stop PostgreSQL, publish A, observe loss or queue, restart PostgreSQL and publish B."
+    sql: "Show actual outcome for A; valid B appears once."
+    visible: "Safe failure evidence and successful recovery."
+    reset: "Restore SQL health and use new UUIDs."
+  - id: F-03
+    input: "Publish a new temperature UUID with a string value."
+    sql: "Zero raw and processed results for UUID."
+    visible: "Safe rejection trace. Corrected new UUID succeeds."
+    reset: "Use new UUIDs for both inputs."
+  - id: F-04
+    input: "Seed an event, stop PostgreSQL then request history."
+    sql: "History is available again after SQL resumes."
+    visible: "503 and visible dashboard error followed by successful refresh."
+    reset: "Start PostgreSQL, wait for readiness and reread the seed."

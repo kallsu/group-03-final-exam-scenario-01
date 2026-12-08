@@ -1,0 +1,41 @@
+{
+  "requirement_id": "S01-OCC",
+  "intended_user": "Facilities staff",
+  "activity": "Lighting control",
+  "procedure": "Compare equal simulated timelines with the same room, load and occupancy sequence.",
+  "evidence_refs": [
+    "fixtures/scenario-cases.yml"
+  ],
+  "baseline": {
+    "value": 60,
+    "unit": "minutes",
+    "source": "Synthetic illustration",
+    "kind": "simulated"
+  },
+  "prototype": {
+    "value": 40,
+    "unit": "minutes",
+    "source": "Synthetic illustration",
+    "kind": "simulated"
+  },
+  "one_time_cost": {
+    "value": 120,
+    "currency": "THB",
+    "source": "Synthetic estimate"
+  },
+  "annual_operating_cost": {
+    "value": null,
+    "currency": "THB",
+    "source": "No estimate"
+  },
+  "assumptions": [
+    "Same fixture and interval"
+  ],
+  "difference": 20,
+  "annual_benefit": null,
+  "annual_net_benefit": null,
+  "simple_payback_years": null,
+  "missing_inputs": [
+    "Fixture power, annual frequency, tariff and annual operating cost"
+  ]
+}
