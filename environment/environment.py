@@ -14,7 +14,8 @@ from configurations.device_registry import DEVICE_REGISTRY
 from configurations.room_layout import ROOM_LAYOUT, DEVICE_ROOMS
 
 # Starting value per metric. Humidity (US-02) starts at 60 %.
-SENSOR_DEFAULTS = {"temperature": 30.0, "pm25": 30, "humidity": 60.0}
+# Occupancy (US-03) starts occupied; scenarios inject departures.
+SENSOR_DEFAULTS = {"temperature": 30.0, "pm25": 30, "humidity": 60.0, "occupancy": True}
 # Metrics whose readings drift over time with actuator state.
 DRIFTING_METRICS = ("temperature", "pm25", "humidity")
 

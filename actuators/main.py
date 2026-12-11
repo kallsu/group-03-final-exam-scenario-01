@@ -7,14 +7,15 @@ from threading import Event
 from configurations import logging_configuration  # noqa: F401
 from devices.air_conditioner import AirConditioner
 from devices.fan import Fan
+from devices.light import Light
 from registration_client import RegistrationClient
 from actuators.environment_delivery import EnvironmentDelivery
 
 
 def create_actuators(registration):
     return ([AirConditioner(f"ac{i}", registration=registration) for i in range(1, 5)]
-            + [Fan(f"f{i}", registration=registration) for i in range(1, 4)])
-
+            + [Fan(f"f{i}", registration=registration) for i in range(1, 4)]
+            + [Light(f"l{i}", registration=registration) for i in range(1, 3)])
 
 def main():
     signal.signal(signal.SIGTERM, signal.default_int_handler)

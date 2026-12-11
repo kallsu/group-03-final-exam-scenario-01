@@ -70,10 +70,15 @@ class LogEntry:
 
 
 class AutomationEngine:
-    def __init__(self, rules, commander, clock=time.time):
+    def __init__(self, rules, commander, clock=time.time, sink=None):
         self.rules = list(rules)
         self.commander = commander
         self.clock = clock
+        # sink.record(entry) persists decisions (M3: backend automation log).
+        self.sink = sink
+        # Actuator runtime from observed status (US-03 reduced light runtime).
+        self._on_since: dict[str, float] = {}
+        self._on_total: dict[str, float] = {}
         self._lock = RLock()
         self.observed: dict[str, bool] = {}      # actuator -> last reported state
         self.latest: dict[str, Reading] = {}     # sensor -> last reading
@@ -101,7 +106,22 @@ class AutomationEngine:
     def status(self, device_id: str, value: bool) -> None:
         if device_id in ACTUATOR_IDS and type(value) is bool:
             with self._lock:
+                now = self.clock()
+                if value and device_id not in self._on_since:
+                    self._on_since[device_id] = now
+                elif not value and device_id in self._on_since:
+                    started = self._on_since.pop(device_id)
+                    self._on_total[device_id] = self._on_total.get(device_id, 0.0) + now - started
                 self.observed[device_id] = value
+
+    def runtime(self) -> dict[str, float]:
+        """Seconds each actuator has been observed ON since the engine started."""
+        now = self.clock()
+        with self._lock:
+            devices = set(self._on_total) | set(self._on_since)
+            return {device: round(self._on_total.get(device, 0.0)
+                                  + (now - self._on_since[device] if device in self._on_since else 0.0), 1)
+                    for device in sorted(devices)}
 
     def manual(self, device_id: str, value: bool) -> None:
         """Record an operator command so automation respects it for a while."""
@@ -137,6 +157,9 @@ class AutomationEngine:
         entry = LogEntry(self.clock(), decision, outcome)
         self.log.append(entry)
         del self.log[:-500]
+        # Persist every action, and every schedule decision even if unchanged.
+        if self.sink is not None and (outcome != "unchanged" or decision.priority >= PRIORITY_SCHEDULE):
+            self.sink.record(entry)
         if outcome != "unchanged":
             logger.info("%s %s -> %s (%s): %s", decision.rule_id, decision.device_id,
                         decision.value, outcome, decision.reason)
