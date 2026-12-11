@@ -17,8 +17,10 @@ class SubmissionContractTests(unittest.TestCase):
         stage = TemporaryDirectory()
         self.addCleanup(stage.cleanup)
         self.root = Path(stage.name)
-        for name in COMPONENTS | {"fixtures", "tests", "tools"}:
-            (self.root / name).mkdir()
+        # S01 adds source folders (e.g. automation) beyond the Lesson 11 set.
+        extra = {name for name in load(ROOT / "group.yml")["paths"]["sources"] if (ROOT / name).is_dir()}
+        for name in COMPONENTS | extra | {"fixtures", "tests", "tools"}:
+            (self.root / name).mkdir(exist_ok=True)
         shutil.copytree(ROOT / "template", self.root / "template")
         group = load(ROOT / "template/group.example.yml")
         for name in [*group["paths"]["dependencies"], group["paths"]["compose"],
