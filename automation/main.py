@@ -25,7 +25,7 @@ from automation.clock import ScenarioClock
 from automation.commander import HttpCommander
 from automation.config import build_rules
 from automation.engine import AutomationEngine
-from automation.recorder import HttpRecorder
+from automation.recorder import HttpRecorder, ManualCommandFeed
 from automation.time_rules import OccupancyTimeoutRule, ScheduleRule
 
 logger = logging.getLogger(__name__)
@@ -135,6 +135,7 @@ def main():
     recorder = HttpRecorder()
     engine = AutomationEngine(build_rules(), HttpCommander(), clock=clock, sink=recorder)
     service = AutomationService(engine)
+    manual_feed = ManualCommandFeed(recorder, engine)
     server = control_server(engine, clock, int(os.getenv("CONTROL_PORT", "8082")))
     service.connection.start()
     logger.info("Automation started with rules: %s", ", ".join(r.rule_id for r in engine.rules))
@@ -146,6 +147,7 @@ def main():
             ticks += 1
             if ticks % 2 == 0:
                 recorder.push_state(snapshot(engine, clock))
+                manual_feed.poll()
     except KeyboardInterrupt:
         pass
     finally:

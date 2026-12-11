@@ -45,7 +45,9 @@ CREATE TABLE telemetry_events (
     event_id      UUID PRIMARY KEY,
     device_id     TEXT NOT NULL,
     metric        TEXT NOT NULL
-                  CHECK (metric IN ('temperature', 'pm25', 'smoke', 'leak')),
+                  CONSTRAINT telemetry_events_metric_check
+                  CHECK (metric IN ('temperature', 'pm25', 'smoke', 'leak',
+                                    'humidity', 'occupancy', 'power')),
     observed_at   TIMESTAMPTZ NOT NULL,
     received_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
     numeric_value NUMERIC,
@@ -53,15 +55,16 @@ CREATE TABLE telemetry_events (
     unit          TEXT,
     raw_event     JSONB NOT NULL,
 
-    CHECK (
+    -- S01: numeric metrics use numeric_value; Boolean metrics use boolean_value.
+    CONSTRAINT telemetry_events_value_check CHECK (
         (
-            metric IN ('temperature', 'pm25')
+            metric IN ('temperature', 'pm25', 'humidity', 'power')
             AND numeric_value IS NOT NULL
             AND boolean_value IS NULL
         )
         OR
         (
-            metric IN ('smoke', 'leak')
+            metric IN ('smoke', 'leak', 'occupancy')
             AND numeric_value IS NULL
             AND boolean_value IS NOT NULL
         )

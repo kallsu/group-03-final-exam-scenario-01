@@ -13,6 +13,9 @@ from app.data.registration_repository import RegistrationRepository
 from app.data.s01_schema import S01Schema
 from app.data.automation_repository import AutomationRepository
 from app.routes.automation_routes import AutomationRoutes
+from app.data.command_audit_repository import CommandAuditRepository, MemoryCommandAudit
+from app.services.alert_service import AlertService
+from app.services.command_access import CommandAccess
 from app.entities.registration import RegistrationError
 from app.routes.registration_routes import RegistrationRoutes
 from app.services.registration_service import RegistrationService
@@ -28,7 +31,8 @@ class Application:
     """Compose the API and translate errors into safe HTTP responses."""
     def __init__(self, repository=None, registration_repository=None, registration_service=None,
                  actuator_transport=None, actuator_service=None,
-                 personal_repository=None, personal_service=None, automation_repository=None):
+                 personal_repository=None, personal_service=None, automation_repository=None,
+                 command_access=None, command_audit=None):
         logging.basicConfig(level=logging.INFO)
         self.service = TelemetryService(repository if repository is not None else TelemetryRepository())
         self.routes = TelemetryRoutes(self.service)
@@ -45,9 +49,15 @@ class Application:
         self.app = FastAPI(title="IoT Telemetry API", openapi_url="/api/openapi.json", docs_url="/api/doc", redoc_url=None, swagger_ui_oauth2_redirect_url=None, lifespan=self.lifespan)
         self.app.include_router(self.routes.router)
         self.app.include_router(RegistrationRoutes(self.registration_service).router)
-        self.app.include_router(ActuatorRoutes(self.actuator_service).router)
+        # US-06/US-07 (M4): command roles, audit and alerts. Without PostgreSQL
+        # (injected test repositories) the audit falls back to memory.
+        self.command_access = command_access or CommandAccess()
+        self.command_audit = command_audit or (CommandAuditRepository() if repository is None else MemoryCommandAudit())
+        self.alert_service = AlertService(self.actuator_service, self.command_audit)
+        self.app.include_router(ActuatorRoutes(self.actuator_service, self.command_access,
+                                               self.command_audit, self.alert_service).router)
         self.app.include_router(PersonalAccessRoutes(self.personal_service).router)
-        self.automation_routes = AutomationRoutes(automation_repository or AutomationRepository())
+        self.automation_routes = AutomationRoutes(automation_repository or AutomationRepository(), self.command_access)
         self.app.include_router(self.automation_routes.router)
         self.app.add_middleware(ProtectedAccessBoundary, service=self.personal_service)
         self.app.openapi = self.openapi
@@ -74,10 +84,12 @@ class Application:
             self.personal_service.repository.ensure_schema()
         if self._start_mqtt:
             self.actuator_service.start()
+            self.alert_service.start()
         try:
             yield
         finally:
             if self._start_mqtt:
+                self.alert_service.stop()
                 self.actuator_service.stop()
 
     async def registration_error(self, request, exc):

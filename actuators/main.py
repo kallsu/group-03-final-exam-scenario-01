@@ -17,7 +17,6 @@ def create_actuators(registration):
             + [Fan(f"f{i}", registration=registration) for i in range(1, 4)]
             + [Light(f"l{i}", registration=registration) for i in range(1, 3)])
 
-
 def main():
     signal.signal(signal.SIGTERM, signal.default_int_handler)
     registration = RegistrationClient(acknowledge=False)

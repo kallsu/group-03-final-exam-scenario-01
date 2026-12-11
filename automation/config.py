@@ -1,6 +1,7 @@
 """Active S01 rules. Each story owner adds their rule here."""
 from automation.rules import cooling_rule, ventilation_rule
 from automation.time_rules import OccupancyTimeoutRule, ScheduleRule
+from automation.energy_rules import load_shedding_rule
 
 # US-05: opening and closing schedule per room (local time, Asia/Bangkok).
 SCHEDULES = {
@@ -12,4 +13,4 @@ SCHEDULES = {
 def build_rules():
     return [cooling_rule(), ventilation_rule(),
             OccupancyTimeoutRule({"bedroom_1": "l1", "bedroom_2": "l2"}),
-            ScheduleRule(SCHEDULES)]
+            ScheduleRule(SCHEDULES), load_shedding_rule()]

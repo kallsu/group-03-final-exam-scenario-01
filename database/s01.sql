@@ -36,3 +36,31 @@ CREATE TABLE IF NOT EXISTS automation_decisions (
     reason       TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS ix_automation_decisions_time ON automation_decisions (decided_at DESC);
+
+-- US-06 (M4): command audit. No tokens, headers or bodies are stored.
+CREATE TABLE IF NOT EXISTS command_audit (
+    audit_id     BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    occurred_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+    actor_role   TEXT NOT NULL CHECK (actor_role IN ('operator', 'viewer', 'automation', 'anonymous')),
+    actor_id     TEXT,
+    device_id    TEXT NOT NULL,
+    command      TEXT NOT NULL,
+    value        BOOLEAN,
+    source       TEXT NOT NULL CHECK (source IN ('manual', 'automation')),
+    rule_id      TEXT,
+    outcome      TEXT NOT NULL CHECK (outcome IN ('allowed', 'denied', 'unauthenticated', 'failed')),
+    http_status  INTEGER NOT NULL,
+    command_id   UUID,
+    detail       TEXT
+);
+CREATE INDEX IF NOT EXISTS ix_command_audit_time ON command_audit (occurred_at DESC);
+
+-- US-07 (M4): alert raise/recover transitions with safe diagnostics only.
+CREATE TABLE IF NOT EXISTS alert_events (
+    alert_event_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    occurred_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+    event          TEXT NOT NULL CHECK (event IN ('raised', 'recovered')),
+    device_id      TEXT NOT NULL,
+    kind           TEXT NOT NULL CHECK (kind IN ('device_stale', 'no_status', 'command_unconfirmed')),
+    detail         TEXT NOT NULL
+);

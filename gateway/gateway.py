@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 import logging
 import os
 import uuid
@@ -10,7 +11,8 @@ import uuid
 import paho.mqtt.client as mqtt
 
 from configurations.constants import APPLICATION_IN, APPLICATION_OUT, PUBLIC_RUN_ID, TOPIC_ROOT
-from configurations.device_registry import ACTUATOR_IDS, SENSOR_METRICS, parse_application_command, parse_actuator_status, sensor_matches
+from configurations.device_registry import (ACTUATOR_IDS, BOOLEAN_METRICS, METRIC_RANGES, METRIC_UNITS,
+                                           SENSOR_METRICS, parse_application_command, parse_actuator_status, sensor_matches)
 from mqtt_connection import MqttConnection
 from registration_client import RegistrationClient
 
@@ -102,7 +104,7 @@ class Gateway:
                 "value": payload["value"],
                 "timestamp": payload["timestamp"]}
 
-            if metric == "temperature":
+            if metric in METRIC_UNITS:
                 event["unit"] = payload["unit"]
 
             self._send(event)
@@ -140,9 +142,10 @@ class Gateway:
 
         expected_keys = {"sensor_id", "value", "timestamp"}
 
-        if metric == "temperature":
+        # Metrics with a unit must send exactly that unit (S01 contract).
+        if metric in METRIC_UNITS:
             expected_keys.add("unit")
-            if payload.get("unit") != "C":
+            if payload.get("unit") != METRIC_UNITS[metric]:
                 return False
 
         # Exact keys and types reject extra fields and JSON booleans where an
@@ -152,13 +155,14 @@ class Gateway:
 
         value = payload["value"]
 
-        if metric in ("smoke", "leak"):
+        if metric in BOOLEAN_METRICS:
             return type(value) is bool
 
-        if metric == "temperature":
-            return type(value) in (int, float) and 18 <= value <= 50
+        low, high = METRIC_RANGES[metric]
+        if metric == "pm25":
+            return type(value) is int and low <= value <= high
 
-        return type(value) is int and 0 <= value <= 100
+        return type(value) in (int, float) and math.isfinite(value) and low <= value <= high
 
     def _handle_command(self, payload: bytes) -> None:
         """Validate an app command and send it to the chosen actuator."""
