@@ -9,6 +9,7 @@ from urllib.error import URLError
 
 from configurations import logging_configuration  # noqa: F401
 from devices.gas_leak_sensor import GasLeakSensor
+from devices.humidity_sensor import HumiditySensor
 from devices.pm25_sensor import Pm25Sensor
 from devices.smoke_sensor import SmokeSensor
 from devices.temperature_sensor import TemperatureSensor
@@ -25,6 +26,7 @@ def create_sensors():
         + [Pm25Sensor(f"pm{i}") for i in range(1, 10)]
         + [SmokeSensor(f"sm{i}") for i in range(1, 3)]
         + [GasLeakSensor(f"gl{i}") for i in range(1, 3)]
+        + [HumiditySensor(f"h{i}") for i in range(1, 3)]
     )
 
 

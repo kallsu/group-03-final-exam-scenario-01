@@ -13,7 +13,7 @@ from actuators.environment_delivery import EnvironmentDelivery
 
 def create_actuators(registration):
     return ([AirConditioner(f"ac{i}", registration=registration) for i in range(1, 5)]
-            + [Fan(f"f{i}", registration=registration) for i in range(1, 3)])
+            + [Fan(f"f{i}", registration=registration) for i in range(1, 4)])
 
 
 def main():

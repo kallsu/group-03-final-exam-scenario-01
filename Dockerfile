@@ -12,4 +12,5 @@ COPY actuators ./actuators
 COPY sensors ./sensors
 COPY gateway ./gateway
 COPY environment ./environment
+COPY automation ./automation
 CMD ["python", "-m", "sensors.main"]

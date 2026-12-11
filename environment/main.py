@@ -90,6 +90,20 @@ def make_handler(environment: Environment):
             # separates a possible query string from the path first.
             parts = urlsplit(self.path).path.strip("/").split("/")
 
+            # S01 scenario hook: PUT /devices/{id}/telemetry {"value": ...}
+            # sets a synthetic reading for a repeatable fixture case.
+            if len(parts) == 3 and parts[0] == "devices" and parts[2] == "telemetry":
+                try:
+                    body = self._body()
+                    if not isinstance(body, dict) or set(body) != {"value"}:
+                        raise ValueError("Expected value")
+                    environment.set_scenario_value(unquote(parts[1]), body["value"])
+                except (ValueError, json.JSONDecodeError) as exc:
+                    self._json(400, {"error": str(exc)})
+                    return
+                self._json(200, {"result": "scenario_value_set"})
+                return
+
             if len(parts) != 2 or parts[0] != "actuators":
                 self._json(404, {"error": "Use PUT /actuators/{device_id}"})
                 return
