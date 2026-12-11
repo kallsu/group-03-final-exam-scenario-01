@@ -5,6 +5,11 @@ from uuid import UUID
 
 from telemetry_event import TelemetryEvent
 
+# S01 shared contract (mirrors configurations/device_registry.py; ingestion
+# runs in its own image, so the sets are repeated here and pinned by a test).
+NUMERIC_METRICS = frozenset(("temperature", "pm25", "humidity", "power"))
+BOOLEAN_METRICS = frozenset(("smoke", "leak", "occupancy"))
+
 
 class EventTransformer:
     """Validate Gateway envelopes and convert them into telemetry entities."""
@@ -25,10 +30,10 @@ class EventTransformer:
             if type(timestamp) is not int or timestamp < 0:
                 raise ValueError("timestamp must be a non-negative Unix timestamp")
             datetime.fromtimestamp(timestamp, timezone.utc)
-            if metric in ("temperature", "pm25"):
+            if metric in NUMERIC_METRICS:
                 if type(value) not in (int, float) or not math.isfinite(value):
                     raise ValueError("numeric metric requires a finite number")
-            elif metric in ("smoke", "leak"):
+            elif metric in BOOLEAN_METRICS:
                 if type(value) is not bool:
                     raise ValueError("Boolean metric requires a Boolean value")
             else:
@@ -43,6 +48,6 @@ class EventTransformer:
         metric, value = raw["metric"], raw["value"]
         return TelemetryEvent(event_id=UUID(raw["event_id"]), device_id=raw["device_id"],
                               metric=metric, observed_at=datetime.fromtimestamp(raw["timestamp"], timezone.utc),
-                              numeric_value=Decimal(str(value)) if metric in ("temperature", "pm25") else None,
-                              boolean_value=value if metric in ("smoke", "leak") else None,
+                              numeric_value=Decimal(str(value)) if metric in NUMERIC_METRICS else None,
+                              boolean_value=value if metric in BOOLEAN_METRICS else None,
                               unit=raw.get("unit"), raw_event=raw)

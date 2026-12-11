@@ -27,7 +27,18 @@ from configurations.device_spec import DeviceSpec
 _POWER_COMMANDS = MappingProxyType({"set_power": CommandSpec(bool, (False, True))})
 
 # A frozenset is a set whose members cannot be added or removed.
-_SUPPORTED_SENSOR_METRICS = frozenset(("temperature", "pm25", "smoke", "leak"))
+_SUPPORTED_SENSOR_METRICS = frozenset(("temperature", "pm25", "smoke", "leak",
+                                       "humidity", "occupancy", "power"))
+
+# S01 shared contract (M1). Numeric metrics are stored in numeric_value and
+# Boolean metrics in boolean_value. UNITS lists the exact unit each sensor
+# sends; a metric without an entry sends no unit field.
+NUMERIC_METRICS = frozenset(("temperature", "pm25", "humidity", "power"))
+BOOLEAN_METRICS = frozenset(("smoke", "leak", "occupancy"))
+METRIC_UNITS = MappingProxyType({"temperature": "C", "humidity": "%", "power": "W"})
+# Accepted Gateway value ranges for numeric metrics (inclusive).
+METRIC_RANGES = MappingProxyType({"temperature": (18, 50), "pm25": (0, 100),
+                                  "humidity": (0, 100), "power": (0, 10000)})
 
 
 def _sensor(metric: str) -> DeviceSpec:
@@ -69,7 +80,22 @@ DEVICE_REGISTRY: Mapping[str, DeviceSpec] = MappingProxyType({
     "ac4": _actuator(),
     "f1": _actuator(),
     "f2": _actuator(),
+    # S01 additions. Room A = bedroom_1, Room B = bedroom_2.
+    "h1": _sensor("humidity"),
+    "h2": _sensor("humidity"),
+    "o1": _sensor("occupancy"),
+    "o2": _sensor("occupancy"),
+    "p1": _sensor("power"),
+    "p2": _sensor("power"),
+    "f3": _actuator(),   # Room B ventilation fan (US-02)
+    "l1": _actuator(),   # Room A light (US-03, US-05)
+    "l2": _actuator(),   # Room B light
+    "e2": _actuator(),   # Room B essential load, 250 W (US-04)
+    "d2": _actuator(),   # Room B discretionary load, 200 W (US-04)
 })
+
+# Simulated rated draw of each switchable load in watts (US-04, US-08).
+LOAD_WATTS = MappingProxyType({"l1": 100, "l2": 100, "e2": 250, "d2": 200})
 
 # Collect each sensor metric once. dict.fromkeys preserves first-seen order;
 # the Gateway uses these names to build its MQTT subscription filters.
@@ -195,24 +221,35 @@ def _check_registry() -> None:
 _check_registry()
 
 
+SENSOR_INTERVALS = MappingProxyType({"temperature": 10, "pm25": 20, "smoke": 30, "leak": 30,
+                                     "humidity": 10, "occupancy": 5, "power": 5})
+
+
 def catalogue_entry(device_id: str) -> dict:
     """Serialise capabilities from trusted provisioning, never browser input."""
     from configurations.room_layout import DEVICE_ROOMS
     spec = DEVICE_REGISTRY[device_id]
     sensor_types = {"temperature": "temperature_sensor", "pm25": "pm25_sensor",
-                    "smoke": "smoke_sensor", "leak": "gas_leak_sensor"}
+                    "smoke": "smoke_sensor", "leak": "gas_leak_sensor",
+                    "humidity": "humidity_sensor", "occupancy": "occupancy_sensor",
+                    "power": "power_meter"}
+    actuator_types = {"ac": "air_conditioner", "f": "fan", "l": "light",
+                      "e": "essential_load", "d": "discretionary_load"}
     device_type = (sensor_types[spec.metric] if spec.kind == "sensor" else
-                   "air_conditioner" if device_id.startswith("ac") else "fan")
+                   actuator_types["ac" if device_id.startswith("ac") else device_id[0]])
     entry = dict(device_id=device_id, kind=spec.kind, device_type=device_type,
                  metric=spec.metric, commands={name: list(command.allowed_values)
                                              for name, command in spec.commands.items()},
                  room=DEVICE_ROOMS[device_id])
     if spec.kind == "sensor":
-        entry["interval_seconds"] = {"temperature": 10, "pm25": 20, "smoke": 30, "leak": 30}[spec.metric]
+        entry["interval_seconds"] = SENSOR_INTERVALS[spec.metric]
         if spec.metric == "temperature":
             entry.update(min=18.0, max=50.0, unit="C")
         elif spec.metric == "pm25":
             entry.update(min=0, max=100, unit=None)
+        elif spec.metric in METRIC_RANGES:
+            low, high = METRIC_RANGES[spec.metric]
+            entry.update(min=low, max=high, unit=METRIC_UNITS[spec.metric])
     return entry
 
 

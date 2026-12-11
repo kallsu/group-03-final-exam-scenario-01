@@ -26,7 +26,7 @@ class TelemetryRoutes:
         start: datetime | None = None,
         end: datetime | None = None,
         device_id: str | None = None,
-        metric: Literal["temperature", "pm25", "smoke", "leak"] | None = None,
+        metric: Literal["temperature", "pm25", "smoke", "leak", "humidity", "occupancy", "power"] | None = None,
         limit: int = Query(500, ge=1, le=1000),
         offset: int = Query(0, ge=0),
     ):
@@ -43,7 +43,7 @@ class TelemetryRoutes:
     def latest(
         self,
         device_id: str | None = None,
-        metric: Literal["temperature", "pm25", "smoke", "leak"] | None = None,
+        metric: Literal["temperature", "pm25", "smoke", "leak", "humidity", "occupancy", "power"] | None = None,
     ):
         """Read the latest observation for each device and metric."""
         return self.service.latest(device_id, metric)
