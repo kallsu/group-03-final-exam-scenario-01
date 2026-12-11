@@ -1,0 +1,18 @@
+student_id: "6704860023"
+entries:
+  # Replace this blank entry with an accurate record, following template/ai-use.example.yml.
+  - id: ""
+    date_utc: ""
+    task_ref: ""
+    tool: ""
+    purpose: ""
+    prompt_excerpt: ""
+    response_excerpt: ""
+    decision: ""
+    reason: ""
+    output_used: ""
+    verification_method: ""
+    verification_result: ""
+    evidence_refs: []
+# If you did not use AI individually, remove the blank entry and add a truthful
+# no_individual_use_reason instead. Do not submit this unfinished template.

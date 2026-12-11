@@ -1,0 +1,29 @@
+requirement_id: ""
+intended_user: ""
+activity: ""
+procedure: ""
+evidence_refs: []
+baseline:
+  value:
+  unit: ""
+  source: ""
+  kind: ""
+prototype:
+  value:
+  unit: ""
+  source: ""
+  kind: ""
+one_time_cost:
+  value:
+  currency: ""
+  source: ""
+annual_operating_cost:
+  value:
+  currency: ""
+  source: ""
+assumptions: []
+difference:
+annual_benefit:
+annual_net_benefit:
+simple_payback_years:
+missing_inputs: []

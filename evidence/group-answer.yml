@@ -1,0 +1,31 @@
+architecture: "placeholder"
+requirements:
+  # Complete the implementation and add committed file paths as evidence for each story.
+  - id: "S01-TEMP"
+    implementation: ""
+    evidence_refs: []
+  - id: "S01-HUM"
+    implementation: ""
+    evidence_refs: []
+  - id: "S01-OCC"
+    implementation: ""
+    evidence_refs: []
+  - id: "S01-ENERGY"
+    implementation: ""
+    evidence_refs: []
+  - id: "S01-SCHEDULE"
+    implementation: ""
+    evidence_refs: []
+  - id: "S01-ACCESS"
+    implementation: ""
+    evidence_refs: []
+  - id: "S01-ALERT"
+    implementation: ""
+    evidence_refs: []
+  - id: "S01-COST"
+    implementation: ""
+    evidence_refs: []
+baseline_differences: ""
+startup_refs: []
+responsible_data_handling: ""
+limitations: ""

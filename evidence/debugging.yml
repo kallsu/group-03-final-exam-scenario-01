@@ -1,0 +1,30 @@
+cases:
+  # Replace each blank with the actual trigger, observation, diagnosis, rerun and evidence.
+  - id: "F-01"
+    student_id: ""
+    trigger: ""
+    observed: ""
+    diagnosis: ""
+    rerun_outcome: ""
+    evidence_refs: []
+  - id: "F-02"
+    student_id: ""
+    trigger: ""
+    observed: ""
+    diagnosis: ""
+    rerun_outcome: ""
+    evidence_refs: []
+  - id: "F-03"
+    student_id: ""
+    trigger: ""
+    observed: ""
+    diagnosis: ""
+    rerun_outcome: ""
+    evidence_refs: []
+  - id: "F-04"
+    student_id: ""
+    trigger: ""
+    observed: ""
+    diagnosis: ""
+    rerun_outcome: ""
+    evidence_refs: []
