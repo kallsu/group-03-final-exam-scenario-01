@@ -7,6 +7,7 @@ COPY backend-api/app ./app
 COPY configurations ./configurations
 COPY mqtt_connection.py ./
 COPY database/registration.sql ./database/registration.sql
+COPY database/s01.sql ./database/s01.sql
 COPY database/personal_access.sql ./database/personal_access.sql
 EXPOSE 8000
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log"]
