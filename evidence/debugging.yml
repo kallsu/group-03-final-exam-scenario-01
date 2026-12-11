@@ -1,60 +1,30 @@
-{
-  "cases": [
-    {
-      "id": "F-01",
-      "student_id": "6704860005",
-      "trigger": "Published the baseline-temperature fixture twice to my-house/gw/out with QoS 1, identical body and fresh UUID 7b7feba6-9037-4fef-a2ff-651209503f63.",
-      "observed": "(native stack: Mosquitto, PostgreSQL 16, uvicorn, nginx). telemetry_events: 1 row, 1 distinct event_id, numeric_value 31.5 C, raw_event stored on the same row. Traces: two mqtt_received/message_validated/queue_enqueued chains, one database_inserted and one database_duplicate (outcome duplicate).",
-      "diagnosis": "event_id is the telemetry_events primary key, so the second delivery hits the unique constraint and ingestion records database_duplicate instead of a second row. QoS 1 at-least-once delivery is therefore safe.",
-      "rerun_outcome": "Rerun with fresh UUID a8e04fbd-e4d6-4add-b6b0-1a13f81c00dc: again 1 row and a database_duplicate trace.",
-      "evidence_refs": [
-        "fixtures/baseline-temperature.json",
-        "ingestion/database.py",
-        "database/init.sql",
-        "tests/test_broker_pipeline.py"
-      ]
-    },
-    {
-      "id": "F-02",
-      "student_id": "6704860010",
-      "trigger": "Stopped PostgreSQL, published event A, restored PostgreSQL had an issue, then published event B (fresh UUIDs each run).",
-      "observed": "(native stack: Mosquitto, PostgreSQL 16, uvicorn, nginx). Short outage (6 s): A (03fe84ce-859c-47ed-adb2-cc86d26520c0) waited in the worker queue and was inserted once after restore; its mqtt_received/validated/enqueued stages exist only in the ingestion log because the trace table was also down. Long outage (45 s): A (5db646e2-4631-4067-8c0b-d2f944bd1eac) reached database_write_failed (RuntimeError, PoolTimeout) in the ingestion log and has 0 rows; B (c6a21b32-0130-4cb7-97e8-eec5782dea85) was inserted exactly once about 9 s after publication, once the pool reconnected. During the outage the backend could not read registrations, so every actuator status was refused and all actuators raised device_stale alerts that recovered after restore (alert_events).",
-      "diagnosis": "Ingestion retries a write only while the pool timeout allows; after that the event is failed and traced, not replayed (baseline behaviour). Trace rows are lost with the database, so the ingestion log is the authoritative failure record for A.",
-      "rerun_outcome": "B processed exactly once after restore; A traceable as failed via its UUID in the ingestion log. Recommended improvement: durable retry queue (not implemented).",
-      "evidence_refs": [
-        "ingestion/worker.py",
-        "ingestion/database.py",
-        "backend-api/app/services/alert_service.py"
-      ]
-    },
-    {
-      "id": "F-03",
-      "student_id": "6704860005",
-      "trigger": "Published a temperature event (UUID 541481ad-aad8-4e0c-9cac-e7e4045baa68) whose value is the string \"31.5\".",
-      "observed": "(native stack: Mosquitto, PostgreSQL 16, uvicorn, nginx). 0 raw and 0 processed rows for the UUID. Trace: mqtt_received then message_rejected with error_type ValueError and message 'numeric metric requires a finite number' (no payload echoed).",
-      "diagnosis": "EventTransformer.validate checks value types per metric before enqueueing, so nothing reaches SQL. S01 extends the same check to humidity, power (numeric) and occupancy (Boolean).",
-      "rerun_outcome": "Corrected event with fresh UUID 5cc6dfdc-6c55-4a8b-b4d8-0baaa0316e40 stored with numeric_value 31.5 and unit C.",
-      "evidence_refs": [
-        "ingestion/event_transformer.py",
-        "tests/test_contract.py"
-      ]
-    },
-    {
-      "id": "F-04",
-      "student_id": "6704860018",
-      "trigger": "Published a known temperature event (UUID 8f539a8a-3e55-4910-b2be-d318a3b7cef0, device t1, 31.5 C) to my-house/gw/out with QoS 1 and confirmed HTTP 200 via GET /api/v1/telemetry?device_id=t1&limit=5. Stopped the postgres container (docker compose stop postgres), requested GET /api/v1/telemetry?device_id=t1&limit=5 and reloaded http://127.0.0.1:18080, then restarted postgres (docker compose start postgres) and re-queried history.",
-      "observed": "(Docker Compose stack: Mosquitto, PostgreSQL 18.6, uvicorn, nginx). Before outage: GET /api/v1/telemetry returned HTTP 200 with total 1 containing event_id 8f539a8a-3e55-4910-b2be-d318a3b7cef0 (31.5 C, observed_at 2026-12-12T10:29:10+00:00). During outage: GET /api/v1/telemetry and GET /api/v1/health returned HTTP 503 Service Unavailable with safe JSON {\"error\":{\"code\":\"service_unavailable\",\"message\":\"Telemetry data is temporarily unavailable.\"}} and no SQL or credential leakage. Backend logs recorded ERROR:root:Database request failed: OperationalError and ERROR:app.services.alert_service:Alert evaluation failed: OperationalError. Dashboard displayed explicit retrieval errors (\"Room overview unavailable: Telemetry data is temporarily unavailable. Values may be out of date.\", \"Unable to load alerts: Telemetry data is temporarily unavailable.\", \"Unable to load automation state: Telemetry data is temporarily unavailable.\", and the #history-error banner above the charts) rather than silently showing an empty window.",
-      "diagnosis": "backend-api catches PostgreSQL OperationalError on history and health queries, logs the exception class without exposing connection details, and returns HTTP 503 with a generic service_unavailable JSON error. frontend-web/scripts/telemetry.js catches the failed history fetch and displays #history-error instead of an empty-window message, keeping outages distinct from missing data. Once PostgreSQL restarts, the connection pool reconnects automatically without restarting backend-api.",
-      "rerun_outcome": "After docker compose start postgres, GET /api/v1/health returned HTTP 200 {\"status\":\"ok\",\"database\":\"ok\"} and GET /api/v1/telemetry?device_id=t1&start=2026-12-12T10:25:00Z&limit=5 returned HTTP 200 with total 1 and the exact pre-outage event_id 8f539a8a-3e55-4910-b2be-d318a3b7cef0 (31.5 C). Refreshing the dashboard cleared all retrieval error banners.",
-      "evidence_refs": [
-        "backend-api/app/routes/telemetry_routes.py",
-        "frontend-web/scripts/telemetry.js",
-        "frontend-web/scripts/rooms.js",
-        "frontend-web/scripts/alerts.js",
-        "frontend-web/scripts/automation.js",
-        "frontend-web/index.html",
-        "compose.yaml"
-      ]
-    }
-  ]
-}
+cases:
+  # Replace each blank with the actual trigger, observation, diagnosis, rerun and evidence.
+  - id: "F-01"
+    student_id: ""
+    trigger: ""
+    observed: ""
+    diagnosis: ""
+    rerun_outcome: ""
+    evidence_refs: []
+  - id: "F-02"
+    student_id: ""
+    trigger: ""
+    observed: ""
+    diagnosis: ""
+    rerun_outcome: ""
+    evidence_refs: []
+  - id: "F-03"
+    student_id: ""
+    trigger: ""
+    observed: ""
+    diagnosis: ""
+    rerun_outcome: ""
+    evidence_refs: []
+  - id: "F-04"
+    student_id: ""
+    trigger: ""
+    observed: ""
+    diagnosis: ""
+    rerun_outcome: ""
+    evidence_refs: []
