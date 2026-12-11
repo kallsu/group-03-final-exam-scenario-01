@@ -13,6 +13,12 @@ from threading import Lock
 from configurations.device_registry import DEVICE_REGISTRY
 from configurations.room_layout import ROOM_LAYOUT, DEVICE_ROOMS
 
+# Starting value per metric. Humidity (US-02) starts at 60 %.
+# Occupancy (US-03) starts occupied; scenarios inject departures.
+SENSOR_DEFAULTS = {"temperature": 30.0, "pm25": 30, "humidity": 60.0, "occupancy": True}
+# Metrics whose readings drift over time with actuator state.
+DRIFTING_METRICS = ("temperature", "pm25", "humidity")
+
 
 class Environment:
     """Keep the current readings and a runtime copy of the room layout.
@@ -39,8 +45,7 @@ class Environment:
         # Starting values leave room for cooling. PM2.5 stays an integer, and
         # the two alarm sensors have no simulated smoke or gas-leak event.
         self._defaults = {
-            device_id: (30.0 if spec.metric == "temperature" else
-                        30 if spec.metric == "pm25" else False)
+            device_id: SENSOR_DEFAULTS.get(spec.metric, False)
             for device_id, spec in DEVICE_REGISTRY.items() if spec.kind == "sensor"
         }
 
@@ -97,6 +102,8 @@ class Environment:
         """
 
         devices = self._rooms[room]
+        if metric == "humidity":
+            return self._humidity_profile(devices)
         ac = [device for device in devices if device.startswith("ac")]
         fans = [device for device in devices if device.startswith("f")]
         default = 30.0 if metric == "temperature" else 30
@@ -123,6 +130,34 @@ class Environment:
         # A room without an actuator has a steady temperature and PM2.5 value.
         return None
 
+    def _humidity_profile(self, devices) -> tuple[int, float, float] | None:
+        """US-02: a running fan lowers humidity 2 % per 30 s to 45 %; when the
+        fan is reported off, humidity drifts back towards 60 %."""
+        fans = [device for device in devices if device.startswith("f")]
+        if any(self._states.get(device) is True for device in fans):
+            return (30, -2.0, 45.0)
+        if any(device in self._states for device in fans):
+            return (30, 1.0, SENSOR_DEFAULTS["humidity"])
+        return None
+
+    def set_scenario_value(self, device_id: str, value: object) -> None:
+        """Inject a synthetic reading for a scenario case (e.g. Room A at 31 °C).
+
+        The value then evolves from here under the normal room physics, so a
+        test can observe the actuator response. Types follow the S01 contract.
+        """
+        spec = DEVICE_REGISTRY.get(device_id) if type(device_id) is str else None
+        if spec is None or spec.kind != "sensor":
+            raise ValueError("Unknown sensor")
+        if spec.metric in ("smoke", "leak", "occupancy"):
+            if type(value) is not bool:
+                raise ValueError("Expected a JSON boolean")
+        elif type(value) not in (int, float) or isinstance(value, bool):
+            raise ValueError("Expected a number")
+        with self._lock:
+            self._values[device_id] = value
+            self._updated[device_id] = self._clock()
+
     def _advance(self, device_id: str, now: float) -> None:
         """Apply all completed ticks since this sensor was last advanced.
 
@@ -133,7 +168,7 @@ class Environment:
         metric = DEVICE_REGISTRY[device_id].metric
 
         # Smoke and gas-leak readings are fixed booleans in this example.
-        if metric not in ("temperature", "pm25"):
+        if metric not in DRIFTING_METRICS:
             return
 
         profile = self._profile(self._device_room[device_id], metric)
@@ -155,13 +190,15 @@ class Environment:
 
         # The limit prevents an AC cooling below 20 C or a fan cooling below
         # 25 C. It also prevents recovery from passing the starting value.
+        # A reading already past the limit (e.g. an injected scenario value)
+        # stays where it is instead of jumping to the limit.
         if step < 0:
-            value = max(target, value + ticks * step)
+            value = value if value <= target else max(target, value + ticks * step)
         else:
-            value = min(target, value + ticks * step)
+            value = value if value >= target else min(target, value + ticks * step)
 
         # Temperature keeps one decimal place; PM2.5 keeps whole numbers.
-        self._values[device_id] = round(value, 1) if metric == "temperature" else int(value)
+        self._values[device_id] = int(value) if metric == "pm25" else round(value, 1)
 
         # Keep any unfinished fraction of a tick for the next request.
         self._updated[device_id] += ticks * interval
