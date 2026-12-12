@@ -68,3 +68,32 @@ class HttpRecorder:
         except (URLError, OSError) as exc:
             logger.warning("State push failed: %s", type(exc).__name__)
             return False
+
+
+class ManualCommandFeed:
+    """US-06/US-05 (M4): learn allowed manual operator commands from the backend
+    audit so the engine's manual-override precedence applies to them."""
+
+    def __init__(self, recorder, engine):
+        self.recorder, self.engine, self.after_id = recorder, engine, None
+
+    def poll(self):
+        from urllib.request import Request
+        query = f"?source=manual&limit=50&after_id={self.after_id or 0}"
+        headers = {"Authorization": f"Bearer {self.recorder.token}"} if self.recorder.token else {}
+        try:
+            with self.recorder.opener(Request(f"{self.recorder.base_url}/api/v1/command-audit{query}",
+                                              headers=headers), timeout=3) as response:
+                items = json.load(response)["items"]
+        except (URLError, OSError, ValueError, KeyError) as exc:
+            logger.warning("Manual command poll failed: %s", type(exc).__name__)
+            return 0
+        first = self.after_id is None
+        for row in reversed(items):
+            self.after_id = max(self.after_id or 0, row["audit_id"])
+            # Commands from before this service started are history, not overrides.
+            if not first and row["outcome"] == "allowed" and type(row["value"]) is bool:
+                self.engine.manual(row["device_id"], row["value"])
+        if first and self.after_id is None:
+            self.after_id = 0
+        return len(items)

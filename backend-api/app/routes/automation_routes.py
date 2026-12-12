@@ -2,7 +2,8 @@
 from datetime import datetime
 from typing import Literal
 
-from fastapi import APIRouter, Body, Query
+from fastapi import APIRouter, Body, Query, Request
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, StrictBool
 
 from configurations.device_registry import ACTUATOR_IDS
@@ -25,8 +26,8 @@ class DecisionBatch(BaseModel):
 
 
 class AutomationRoutes:
-    def __init__(self, repository):
-        self.repository = repository
+    def __init__(self, repository, access=None):
+        self.repository, self.access = repository, access
         self.state = None
         self.router = APIRouter(prefix="/api/v1/automation")
         self.router.add_api_route("/decisions", self.record, methods=["POST"], status_code=201)
@@ -34,7 +35,19 @@ class AutomationRoutes:
         self.router.add_api_route("/state", self.put_state, methods=["PUT"])
         self.router.add_api_route("/state", self.get_state, methods=["GET"])
 
-    def record(self, batch: DecisionBatch):
+    def _automation_only(self, request):
+        """US-06: only the automation service may write decisions or state."""
+        if self.access is None:
+            return None
+        actor = self.access.resolve(request.headers.getlist("authorization"))
+        if actor is None or actor.role != "automation":
+            return JSONResponse(status_code=403, content={"error": {
+                "code": "forbidden", "message": "Only the automation service may record automation data."}})
+        return None
+
+    def record(self, batch: DecisionBatch, request: Request):
+        if (denied := self._automation_only(request)) is not None:
+            return denied
         rows = [d.model_dump() for d in batch.decisions]
         for row in rows:
             if row["device_id"] not in ACTUATOR_IDS:
@@ -46,7 +59,9 @@ class AutomationRoutes:
     def decisions(self, limit: int = Query(50, ge=1, le=500), rule_id: str | None = Query(None, pattern=r"^US-0[1-9]$")):
         return {"items": self.repository.recent(limit, rule_id)}
 
-    def put_state(self, state: dict = Body(...)):
+    def put_state(self, request: Request, state: dict = Body(...)):
+        if (denied := self._automation_only(request)) is not None:
+            return denied
         # Live, non-persistent snapshot (clock, timers, runtime); bounded size.
         if len(str(state)) > 20000:
             raise ValueError("State snapshot too large")

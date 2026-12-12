@@ -9,6 +9,11 @@ const messages = new Map();
 let states = [];
 let current = false;
 let refreshing = false;
+// US-06: the backend decides permission. These are public synthetic demo
+// credentials for the two simulated roles; they are not secrets.
+const roleTokens = {operator: 'demo-operator-token', viewer: 'demo-viewer-token'};
+const roleSelect = document.querySelector('#command-role');
+const authHeader = () => ({Authorization: `Bearer ${roleTokens[roleSelect?.value] ?? roleTokens.viewer}`});
 
 async function request(path, options = {}) {
   const response = await fetch(`/api/v1${path}`, {...options, signal: AbortSignal.timeout(5000)});
@@ -98,7 +103,7 @@ rows.addEventListener('click', async event => {
   render();
   try {
     const data = await request(`/actuators/${encodeURIComponent(deviceId)}/commands`, {
-      method: 'POST', headers: {'Content-Type': 'application/json'},
+      method: 'POST', headers: {'Content-Type': 'application/json', ...authHeader()},
       body: JSON.stringify({command: 'set_power', value}),
     });
     if (data?.state !== 'pending' || typeof data.command_id !== 'string') throw new Error('Unexpected command response.');
@@ -107,7 +112,9 @@ rows.addEventListener('click', async event => {
     messages.set(deviceId, `${value ? 'ON' : 'OFF'} request accepted. The observed state is reported separately.`);
   } catch (failure) {
     requests.delete(deviceId);
-    messages.set(deviceId, failure.code === 'command_pending' ? 'Another command is already pending. Waiting for its result.' : `Command could not be confirmed: ${failure.message} Check the observed state and latest command before retrying.`);
+    messages.set(deviceId, failure.code === 'command_pending' ? 'Another command is already pending. Waiting for its result.'
+      : failure.code === 'forbidden' ? `Not authorised: ${failure.message} The equipment state was not changed.`
+      : `Command could not be confirmed: ${failure.message} Check the observed state and latest command before retrying.`);
     current = false;
   } finally {
     render();

@@ -136,7 +136,8 @@ class AutomationApiTests(unittest.TestCase):
         self.repository.insert_many.side_effect = len
         self.repository.recent.return_value = []
         self.client = TestClient(Application(repository=Mock(), registration_service=Mock(),
-                                             actuator_service=Mock(), automation_repository=self.repository).app)
+                                             actuator_service=Mock(), automation_repository=self.repository).app,
+                                 headers={"Authorization": "Bearer demo-automation-token"})
 
     def decision(self, **changes):
         row = dict(decided_at="2026-12-15T11:00:00+00:00", rule_id="US-05", device_id="l1",
