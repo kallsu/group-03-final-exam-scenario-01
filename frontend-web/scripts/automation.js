@@ -13,7 +13,8 @@ function rooms(state) {
         : timer.fired
           ? `Empty ${minutes(timer.elapsed_seconds)} — light switched off`
           : `Empty ${Math.round(timer.elapsed_seconds)} s — off in ${Math.round(timer.remaining_seconds)} s`;
-      return `<article><p class="eyebrow">${esc(r.label)} / ${esc(room)}</p><strong class="status ${r.schedule === "open" ? "true" : "false"}">${esc(r.schedule ?? "no schedule")}</strong><p>${esc(timerText)}</p></article>`;
+          
+      return `<article><p class="eyebrow">${esc(r.label)} / ${esc(room)}</p><strong class="status ${r.schedule === 'open' ? 'state-on' : 'state-off'}">${esc(r.schedule ?? 'no schedule')}</strong><p>${esc(timerText)}</p></article>`;
     })
     .join("");
 }

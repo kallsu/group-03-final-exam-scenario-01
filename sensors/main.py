@@ -14,6 +14,7 @@ from devices.occupancy_sensor import OccupancySensor
 from devices.pm25_sensor import Pm25Sensor
 from devices.smoke_sensor import SmokeSensor
 from devices.temperature_sensor import TemperatureSensor
+from devices.power_meter import PowerMeter
 
 logger = logging.getLogger(__name__)
 
@@ -29,6 +30,7 @@ def create_sensors():
         + [GasLeakSensor(f"gl{i}") for i in range(1, 3)]
         + [HumiditySensor(f"h{i}") for i in range(1, 3)]
         + [OccupancySensor(f"o{i}") for i in range(1, 3)]
+        + [PowerMeter(f"p{i}") for i in range(1, 3)]
     )
 
 
