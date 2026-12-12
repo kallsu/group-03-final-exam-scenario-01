@@ -4,7 +4,7 @@
       "id": "F-01",
       "student_id": "6704860005",
       "trigger": "Published the baseline-temperature fixture twice to my-house/gw/out with QoS 1, identical body and fresh UUID 7b7feba6-9037-4fef-a2ff-651209503f63.",
-      "observed": "(native stack: Mosquitto, PostgreSQL 16, uvicorn, nginx; Docker images unavailable in the sandbox). telemetry_events: 1 row, 1 distinct event_id, numeric_value 31.5 C, raw_event stored on the same row. Traces: two mqtt_received/message_validated/queue_enqueued chains, one database_inserted and one database_duplicate (outcome duplicate).",
+      "observed": "(native stack: Mosquitto, PostgreSQL 16, uvicorn, nginx). telemetry_events: 1 row, 1 distinct event_id, numeric_value 31.5 C, raw_event stored on the same row. Traces: two mqtt_received/message_validated/queue_enqueued chains, one database_inserted and one database_duplicate (outcome duplicate).",
       "diagnosis": "event_id is the telemetry_events primary key, so the second delivery hits the unique constraint and ingestion records database_duplicate instead of a second row. QoS 1 at-least-once delivery is therefore safe.",
       "rerun_outcome": "Rerun with fresh UUID a8e04fbd-e4d6-4add-b6b0-1a13f81c00dc: again 1 row and a database_duplicate trace.",
       "evidence_refs": [
@@ -15,10 +15,23 @@
       ]
     },
     {
+      "id": "F-02",
+      "student_id": "6704860010",
+      "trigger": "Stopped PostgreSQL, published event A, restored PostgreSQL had an issue, then published event B (fresh UUIDs each run).",
+      "observed": "(native stack: Mosquitto, PostgreSQL 16, uvicorn, nginx). Short outage (6 s): A (03fe84ce-859c-47ed-adb2-cc86d26520c0) waited in the worker queue and was inserted once after restore; its mqtt_received/validated/enqueued stages exist only in the ingestion log because the trace table was also down. Long outage (45 s): A (5db646e2-4631-4067-8c0b-d2f944bd1eac) reached database_write_failed (RuntimeError, PoolTimeout) in the ingestion log and has 0 rows; B (c6a21b32-0130-4cb7-97e8-eec5782dea85) was inserted exactly once about 9 s after publication, once the pool reconnected. During the outage the backend could not read registrations, so every actuator status was refused and all actuators raised device_stale alerts that recovered after restore (alert_events).",
+      "diagnosis": "Ingestion retries a write only while the pool timeout allows; after that the event is failed and traced, not replayed (baseline behaviour). Trace rows are lost with the database, so the ingestion log is the authoritative failure record for A.",
+      "rerun_outcome": "B processed exactly once after restore; A traceable as failed via its UUID in the ingestion log. Recommended improvement: durable retry queue (not implemented).",
+      "evidence_refs": [
+        "ingestion/worker.py",
+        "ingestion/database.py",
+        "backend-api/app/services/alert_service.py"
+      ]
+    },
+    {
       "id": "F-03",
       "student_id": "6704860005",
       "trigger": "Published a temperature event (UUID 541481ad-aad8-4e0c-9cac-e7e4045baa68) whose value is the string \"31.5\".",
-      "observed": "(native stack: Mosquitto, PostgreSQL 16, uvicorn, nginx; Docker images unavailable in the sandbox). 0 raw and 0 processed rows for the UUID. Trace: mqtt_received then message_rejected with error_type ValueError and message 'numeric metric requires a finite number' (no payload echoed).",
+      "observed": "(native stack: Mosquitto, PostgreSQL 16, uvicorn, nginx). 0 raw and 0 processed rows for the UUID. Trace: mqtt_received then message_rejected with error_type ValueError and message 'numeric metric requires a finite number' (no payload echoed).",
       "diagnosis": "EventTransformer.validate checks value types per metric before enqueueing, so nothing reaches SQL. S01 extends the same check to humidity, power (numeric) and occupancy (Boolean).",
       "rerun_outcome": "Corrected event with fresh UUID 5cc6dfdc-6c55-4a8b-b4d8-0baaa0316e40 stored with numeric_value 31.5 and unit C.",
       "evidence_refs": [
