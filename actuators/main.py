@@ -1,5 +1,6 @@
 ﻿"""Run six actuator clients with one read-only registration lease."""
 
+
 import logging
 import signal
 from threading import Event
@@ -10,12 +11,15 @@ from devices.fan import Fan
 from devices.light import Light
 from registration_client import RegistrationClient
 from actuators.environment_delivery import EnvironmentDelivery
+from devices.load import Load
 
 
 def create_actuators(registration):
     return ([AirConditioner(f"ac{i}", registration=registration) for i in range(1, 5)]
             + [Fan(f"f{i}", registration=registration) for i in range(1, 4)]
-            + [Light(f"l{i}", registration=registration) for i in range(1, 3)])
+            + [Light(f"l{i}", registration=registration) for i in range(1, 3)]
+            + [Load(device_id, registration=registration) for device_id in ("e2", "d2")])
+            
 
 def main():
     signal.signal(signal.SIGTERM, signal.default_int_handler)

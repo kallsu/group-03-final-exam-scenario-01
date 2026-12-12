@@ -10,8 +10,9 @@ from __future__ import annotations
 import time
 from threading import Lock
 
-from configurations.device_registry import DEVICE_REGISTRY
+from configurations.device_registry import DEVICE_REGISTRY, LOAD_WATTS
 from configurations.room_layout import ROOM_LAYOUT, DEVICE_ROOMS
+
 
 # Starting value per metric. Humidity (US-02) starts at 60 %.
 # Occupancy (US-03) starts occupied; scenarios inject departures.
@@ -52,6 +53,11 @@ class Environment:
         # Keep the starting value separate so a switched-off actuator can
         # gradually restore a reading instead of resetting it immediately.
         self._values = dict(self._defaults)
+
+        # US-04: a power meter reports the sum of the switched-on loads in its
+        # room, unless a scenario injected a reading; any actuator change in
+        # that room ends the injected reading and returns to the computed sum.
+        self._power_override: set[str] = set()
 
         # Each sensor has its own time for the last completed tick.
         self._updated = {device_id: self._clock() for device_id in self._values}
@@ -157,6 +163,8 @@ class Environment:
         with self._lock:
             self._values[device_id] = value
             self._updated[device_id] = self._clock()
+            if spec.metric == "power":
+                self._power_override.add(device_id)
 
     def _advance(self, device_id: str, now: float) -> None:
         """Apply all completed ticks since this sensor was last advanced.
@@ -236,6 +244,7 @@ class Environment:
                     self._advance(sensor_id, now)
 
             self._states[device_id] = value
+            self._power_override.difference_update(self._rooms[room])
             for sensor_id, profile in previous.items():
                 if profile != self._profile(room, DEVICE_REGISTRY[sensor_id].metric):
                     self._updated[sensor_id] = now
@@ -250,5 +259,12 @@ class Environment:
             if device_id not in self._device_room:
                 raise ValueError("Disposition has not been set")
 
+            if DEVICE_REGISTRY[device_id].metric == "power" and device_id not in self._power_override:
+                return self._room_power(self._device_room[device_id])
+
             self._advance(device_id, self._clock())
             return self._values[device_id]
+
+    def _room_power(self, room: str) -> int:
+        """Sum of the rated draw of every load reported ON in the room (W)."""
+        return sum(LOAD_WATTS.get(device, 0) for device in self._rooms[room] if self._states.get(device) is True)
