@@ -1,11 +1,50 @@
 student_id: "6704860018"
 reflections:
-  # Replace these blanks with your own reflections and committed evidence paths.
-  - topic: ""
-    reflection: ""
-    evidence_refs: []
-  - topic: ""
-    reflection: ""
-    evidence_refs: []
-ai_entry_ids: []
-integrity_confirmation: false
+  - topic: "Energy monitoring and load shedding"
+    reflection: |
+      My US-04 work adds simulated power meters, essential and discretionary Room B loads,
+      and threshold-based load-shedding rules. The meters and loads are integrated with the
+      environment, sensors and actuators so the prototype can report and respond to room
+      demand. The implementation and actuator tests are represented by commit 6a21f49.
+    evidence_refs:
+      - "devices/power_meter.py"
+      - "devices/load.py"
+      - "automation/energy_rules.py"
+      - "environment/environment.py"
+      - "sensors/main.py"
+      - "actuators/main.py"
+      - "tests/test_actuators.py"
+
+  - topic: "Comparable energy and cost evidence"
+    reflection: |
+      For US-08 I added a replayable baseline-versus-prototype lighting comparison and
+      recorded its evidence and assumptions. Reusing the same simulated inputs makes the
+      energy comparison repeatable; the cost record also needs to keep measured results
+      separate from assumptions and estimates. These changes are represented by commits
+      33c4bca and 2d0d758.
+    evidence_refs:
+      - "tools/cost_compare.py"
+      - "tests/test_energy.py"
+      - "evidence/cost-benefit.yml"
+      - "tools/validate.py"
+
+  - topic: "Dashboard and history recovery"
+    reflection: |
+      I added a room overview, humidity and power displays, phone-width layout and visible
+      history errors, then refined equipment-state colours so normal status is visually
+      distinct from alerts. I also recorded F-04 history-read outage and recovery evidence.
+      These contributions are represented by commits c45c927, 9f6112c and 2d0d758.
+    evidence_refs:
+      - "frontend-web/index.html"
+      - "frontend-web/assets/styles/main.css"
+      - "frontend-web/scripts/rooms.js"
+      - "frontend-web/scripts/telemetry.js"
+      - "evidence/debugging.yml"
+
+ai_entry_ids:
+  - "AI-01"
+  - "AI-02"
+  - "AI-03"
+  - "AI-04"
+  - "AI-05"
+integrity_confirmation: true

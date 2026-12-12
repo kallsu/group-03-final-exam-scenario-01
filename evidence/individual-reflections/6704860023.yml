@@ -1,11 +1,50 @@
 student_id: "6704860023"
 reflections:
-  # Replace these blanks with your own reflections and committed evidence paths.
-  - topic: ""
-    reflection: ""
-    evidence_refs: []
-  - topic: ""
-    reflection: ""
-    evidence_refs: []
-ai_entry_ids: []
-integrity_confirmation: false
+  - topic: "Room schedules and decision precedence"
+    reflection: |
+      My schedule work adds opening/closing decisions, defines precedence alongside other
+      automation rules, and persists the resulting decision log. This makes schedule
+      behaviour observable instead of relying only on the final actuator state. The
+      implementation and time-rule tests are represented by commit e9d8c23.
+    evidence_refs:
+      - "automation/time_rules.py"
+      - "automation/recorder.py"
+      - "automation/main.py"
+      - "backend-api/app/data/automation_repository.py"
+      - "backend-api/app/routes/automation_routes.py"
+      - "tests/test_time_rules.py"
+
+  - topic: "Occupancy-based lighting"
+    reflection: |
+      I added occupancy sensors, room lights and the 300-second empty-room timeout. The
+      automation clock and engine evaluate the elapsed-empty period before switching the
+      light off, and the simulator exposes the resulting state for testing. These changes
+      are represented by commit 230f06a.
+    evidence_refs:
+      - "devices/occupancy_sensor.py"
+      - "devices/light.py"
+      - "automation/clock.py"
+      - "automation/time_rules.py"
+      - "automation/engine.py"
+      - "tests/test_actuators.py"
+
+  - topic: "Dashboard and testable behaviour"
+    reflection: |
+      I added dashboard controls and status for schedules, occupancy timers and light
+      runtime. Together with the persisted decision log and actuator tests, these make
+      both the decision and its visible result inspectable. The dashboard contribution is
+      represented by commit 5703a20; the feature tests should be used to verify behaviour
+      rather than treating the interface alone as proof.
+    evidence_refs:
+      - "frontend-web/index.html"
+      - "frontend-web/scripts/automation.js"
+      - "automation/recorder.py"
+      - "tests/test_time_rules.py"
+      - "tests/test_actuators.py"
+
+ai_entry_ids:
+  - "AI-6704860023-01"
+  - "AI-6704860023-02"
+  - "AI-6704860023-03"
+  - "AI-6704860023-04"
+integrity_confirmation: true
