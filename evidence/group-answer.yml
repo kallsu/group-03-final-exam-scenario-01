@@ -1,0 +1,50 @@
+{
+  "requirement_id": "S01-COST",
+  "intended_user": "University facilities manager",
+  "activity": "Room A lighting: occupancy-based switch-off (US-03) compared with no automation",
+  "procedure": "python tools/s01_cost_compare.py replays the same 60-minute window, same 100 W light, same minute boundaries and the same occupancy timeline (occupied 0-35 min, empty 35-60 min) without automation (baseline) and through the real AutomationEngine + OccupancyTimeoutRule (prototype). The live S01-OCC run confirmed the 300 s timeout on the running stack.",
+  "evidence_refs": [
+    "tools/s01_cost_compare.py",
+    "tests/test_s01_energy.py",
+    "fixtures/scenario-cases.yml",
+    "automation/time_rules.py"
+  ],
+  "baseline": {
+    "value": 60,
+    "unit": "fixture-minutes",
+    "source": "tools/s01_cost_compare.py baseline replay",
+    "kind": "simulated"
+  },
+  "prototype": {
+    "value": 40,
+    "unit": "fixture-minutes",
+    "source": "tools/s01_cost_compare.py prototype replay",
+    "kind": "simulated"
+  },
+  "one_time_cost": {
+    "value": null,
+    "currency": "THB",
+    "source": "No sourced price for an occupancy sensor and switching relay yet"
+  },
+  "annual_operating_cost": {
+    "value": null,
+    "currency": "THB",
+    "source": "No estimate for maintenance or hosting yet"
+  },
+  "assumptions": [
+    "Light rated 100 W (LOAD_WATTS l1), so 20 fixture-minutes = 33.33 Wh per episode (simulated)",
+    "One such empty-room episode per room per teaching day, 200 teaching days per year (estimated, not measured)",
+    "Non-household average tariff 4.73 THB/kWh excluding VAT for Jan-Apr 2027 (Nation Thailand, 'Thai household power rates frozen, business tariffs rise in 2027'); a university is assumed to be a non-household user",
+    "Annual benefit per room = 20/60 h x 0.1 kW x 200 x 4.73 THB/kWh = 31.53 THB (estimated)"
+  ],
+  "difference": 20,
+  "annual_benefit": 31.53,
+  "annual_net_benefit": null,
+  "simple_payback_years": null,
+  "missing_inputs": [
+    "Installation cost of occupancy sensor and relay per room (THB, sourced)",
+    "Annual operating cost (THB)",
+    "Measured annual frequency of empty-room episodes",
+    "Without these, annual net benefit and simple payback are not supported"
+  ]
+}
