@@ -1,11 +1,125 @@
 student_id: "6704860015"
 reflections:
-  # Replace these blanks with your own reflections and committed evidence paths.
-  - topic: ""
-    reflection: ""
-    evidence_refs: []
-  - topic: ""
-    reflection: ""
-    evidence_refs: []
-ai_entry_ids: []
+  - topic: "Architecture"
+    reflection: |
+      My part was the cancellation workflow, DELETE /api/bookings/{id}. I kept the layers
+      separate: api.py only translates HTTP (204 on success, DomainError to the shared error
+      shape), service.py exposes cancel_booking, ports.py declares it, and postgres.py does
+      the database work in one transaction. Cancellation interacts with the other
+      responsibilities because it changes only the booking status: availability and the
+      confirmed schedule read that status, so the slot is released without any extra call.
+      TODO: add one sentence on how this connects to approval (Member 3) and publishing (Member 4).
+    evidence_refs:
+      - "backend/app/presentation/api.py"
+      - "backend/app/application/service.py"
+      - "backend/app/domain/ports.py"
+      - "TODO: commit hashes"
+
+  - topic: "API design"
+    reflection: |
+      DELETE returns 204 with an empty body on success, 404 NOT_FOUND for an unknown ID, and
+      409 INVALID_TRANSITION when the booking is already CANCELLED, all as the scenario
+      contract requires. The booking is looked up first and the status checked second, so
+      an unknown ID is never reported as a state conflict. I used DELETE for a status change,
+      because the contract defines it that way; the record is not removed, and a later GET
+      returns the booking as CANCELLED. The frontend http.js already returns null for 204,
+      so the button needed no special parsing.
+      TODO: confirm these results from your own test run.
+    evidence_refs:
+      - "backend/app/presentation/api.py"
+      - "tests/run.sh"
+      - "frontend/scripts/http.js"
+
+  - topic: "Database design"
+    reflection: |
+      Cancelling only updates booking_applications.status to CANCELLED. I do not delete the
+      booking, its time_slots row or its approvals row, because the scenario requires the
+      cancelled booking to stay retrievable with its original start and end, and the approval
+      to be retained after cancel (approvals.booking_id is the primary key, so there is at most
+      one). Only APPROVED and PUBLISHED rows occupy a room, so changing the status releases the
+      slot. I lock the booking row with SELECT ... FOR UPDATE inside the transaction so a cancel
+      and an approve on the same booking cannot run at once.
+      TODO: say whether you kept this exact locking choice or changed it, and why.
+    evidence_refs:
+      - "database/001-schema.sql"
+      - "backend/app/infrastructure/postgres.py"
+      - "TODO: commit hashes"
+
+  - topic: "Retrieval quality"
+    reflection: |
+      Cancelled bookings must still be found. GET /api/bookings without a filter includes them,
+      status=CANCELLED returns them, and status=PUBLISHED no longer returns a booking once it is
+      cancelled, which is how the confirmed schedule drops it. The detail view reloads saved
+      state from the server after a cancel instead of editing the page locally.
+      TODO: add what you observed when you tested these filters.
+    evidence_refs:
+      - "tests/run.sh"
+      - "frontend/scripts/cancel.js"
+      - "frontend/scripts/index.js"
+
+  - topic: "Technology trade-offs"
+    reflection: |
+      I chose plain SQL row locking over a PostgreSQL exclusion constraint because the group
+      keeps time slots in a separate table, which an exclusion constraint cannot span, and plain
+      SQL is easier for everyone to read and explain. The trade-off is that correctness depends
+      on every code path using the same locking order (booking row first), so I kept my
+      transaction in the same order as the approval flow described in Plan.md. I also kept
+      cancel as a status change rather than a delete, which costs some storage but preserves
+      the audit trail.
+      TODO: confirm this matches what the group finally implemented.
+    evidence_refs:
+      - "Plan.md"
+      - "backend/app/infrastructure/postgres.py"
+
+  - topic: "Source evaluation"
+    reflection: |
+      My main sources were the course documents (SCENARIO.md US-04 and its verification table,
+      Plan.md, RUBRIC.md), which define what is correct for this assessment, and the project
+      code. I treated AI suggestions as unverified until I compared them with SCENARIO.md and
+      tested them against the running stack.
+      TODO: list any other source you really used (for example PostgreSQL documentation for
+      SELECT ... FOR UPDATE) and how you judged it. Add the source acknowledgements your
+      template asks for.
+    evidence_refs:
+      - "SCENARIO.md"
+      - "Plan.md"
+
+  - topic: "Ethics"
+    reflection: |
+      The data is fictional, and I kept internal details out of error messages as the scenario
+      requires. Keeping cancelled bookings and approvals instead of deleting them preserves an
+      accountable record of who was approved and what was withdrawn. Generated booking IDs are
+      UUIDs, so they are not guessable. There is no authentication in the minimum scope, so
+      anyone who can reach the API can cancel; I note this as a known limitation.
+      TODO: add any ethical issue you really considered, such as AI use and attribution.
+    evidence_refs:
+      - "Plan.md"
+      - "backend/app/presentation/api.py"
+
+  - topic: "AI use"
+    reflection: |
+      I used Claude in a chat to plan the cancel workflow, to resolve whole-file merge conflicts
+      in ports.py, service.py and api.py, and to draft the cancel button and the test script.
+      I did not accept the output unchecked: TODO: describe one suggestion you changed or
+      rejected (for example the Session header in the old api.py that did not match main's
+      error handling) and what you observed when you checked it by running the stack and tests.
+    evidence_refs:
+      - "evidence/ai-use/6704860015.yml"
+
+  - topic: "Individual technical decisions"
+    reflection: |
+      TODO: write this from your own experience. Suggested points: why cancel is a status change
+      and not a delete; keeping the approval row; locking the booking row; putting the UI in a
+      separate cancel.js so it did not conflict with other members' files; and one real problem
+      you hit and fixed (record it in evidence/debugging.yml if it is a real defect).
+    evidence_refs:
+      - "frontend/scripts/cancel.js"
+      - "tests/run.sh"
+      - "TODO: your commit hashes and pull request link"
+
+ai_entry_ids:
+  - "AI-6704860015-01"
+  - "AI-6704860015-02"
+  - "AI-6704860015-03"
+
 integrity_confirmation: false
