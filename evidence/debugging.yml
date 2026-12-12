@@ -36,7 +36,24 @@
       "rerun_outcome": "Corrected event with fresh UUID 5cc6dfdc-6c55-4a8b-b4d8-0baaa0316e40 stored with numeric_value 31.5 and unit C.",
       "evidence_refs": [
         "ingestion/event_transformer.py",
-        "tests/test_s01_contract.py"
+        "tests/test_contract.py"
+      ]
+    },
+    {
+      "id": "F-04",
+      "student_id": "6704860018",
+      "trigger": "Published a known temperature event (UUID 8f539a8a-3e55-4910-b2be-d318a3b7cef0, device t1, 31.5 C) to my-house/gw/out with QoS 1 and confirmed HTTP 200 via GET /api/v1/telemetry?device_id=t1&limit=5. Stopped the postgres container (docker compose stop postgres), requested GET /api/v1/telemetry?device_id=t1&limit=5 and reloaded http://127.0.0.1:18080, then restarted postgres (docker compose start postgres) and re-queried history.",
+      "observed": "(Docker Compose stack: Mosquitto, PostgreSQL 18.6, uvicorn, nginx). Before outage: GET /api/v1/telemetry returned HTTP 200 with total 1 containing event_id 8f539a8a-3e55-4910-b2be-d318a3b7cef0 (31.5 C, observed_at 2026-12-12T10:29:10+00:00). During outage: GET /api/v1/telemetry and GET /api/v1/health returned HTTP 503 Service Unavailable with safe JSON {\"error\":{\"code\":\"service_unavailable\",\"message\":\"Telemetry data is temporarily unavailable.\"}} and no SQL or credential leakage. Backend logs recorded ERROR:root:Database request failed: OperationalError and ERROR:app.services.alert_service:Alert evaluation failed: OperationalError. Dashboard displayed explicit retrieval errors (\"Room overview unavailable: Telemetry data is temporarily unavailable. Values may be out of date.\", \"Unable to load alerts: Telemetry data is temporarily unavailable.\", \"Unable to load automation state: Telemetry data is temporarily unavailable.\", and the #history-error banner above the charts) rather than silently showing an empty window.",
+      "diagnosis": "backend-api catches PostgreSQL OperationalError on history and health queries, logs the exception class without exposing connection details, and returns HTTP 503 with a generic service_unavailable JSON error. frontend-web/scripts/telemetry.js catches the failed history fetch and displays #history-error instead of an empty-window message, keeping outages distinct from missing data. Once PostgreSQL restarts, the connection pool reconnects automatically without restarting backend-api.",
+      "rerun_outcome": "After docker compose start postgres, GET /api/v1/health returned HTTP 200 {\"status\":\"ok\",\"database\":\"ok\"} and GET /api/v1/telemetry?device_id=t1&start=2026-12-12T10:25:00Z&limit=5 returned HTTP 200 with total 1 and the exact pre-outage event_id 8f539a8a-3e55-4910-b2be-d318a3b7cef0 (31.5 C). Refreshing the dashboard cleared all retrieval error banners.",
+      "evidence_refs": [
+        "backend-api/app/routes/telemetry_routes.py",
+        "frontend-web/scripts/telemetry.js",
+        "frontend-web/scripts/rooms.js",
+        "frontend-web/scripts/alerts.js",
+        "frontend-web/scripts/automation.js",
+        "frontend-web/index.html",
+        "compose.yaml"
       ]
     }
   ]
