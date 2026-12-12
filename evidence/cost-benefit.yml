@@ -1,0 +1,50 @@
+{
+  "requirement_id": "S01-COST",
+  "intended_user": "Facilities manager",
+  "activity": "Automated occupancy-based lighting control in an intermittently occupied building room",
+  "procedure": "Replayed a deterministic 60-minute simulation via python tools/cost_compare.py with a 100 W room lighting fixture, occupied from minute 0 to 35 and unoccupied from minute 35 to 60. The baseline run leaves the light on for all 60.0 minutes (100.0 Wh). The prototype applies the S01 5-minute empty-room timeout and switches the light off at minute 40.0, running for 40.0 minutes (66.67 Wh) and saving 20.0 on-minutes (33.33 Wh) per episode.",
+  "evidence_refs": [
+    "tools/cost_compare.py",
+    "automation/energy_rules.py",
+    "automation/time_rules.py",
+    "tests/test_energy.py",
+    "tests/test_time_rules.py"
+  ],
+  "baseline": {
+    "value": 100.0,
+    "unit": "Wh",
+    "source": "Replayable 60-minute S01-COST simulation via python tools/cost_compare.py (100 W fixture, 60.0 on-minutes)",
+    "kind": "simulated"
+  },
+  "prototype": {
+    "value": 66.67,
+    "unit": "Wh",
+    "source": "Replayable 60-minute S01-COST simulation via python tools/cost_compare.py (100 W fixture, switched off at minute 40.0 after 5-minute vacancy delay, 40.0 on-minutes)",
+    "kind": "simulated"
+  },
+  "one_time_cost": {
+    "value": 680.0,
+    "currency": "THB",
+    "source": "Per-room hardware BOM estimate: Sonoff Basic R2 Wi-Fi smart relay (265 THB, SmartFarmDIYs Thailand retail) plus Sonoff SNZB-03 PIR occupancy sensor (~415 THB, converted from GBP 9.50 retail); excludes electrician installation labour and shared gateway/server hardware"
+  },
+  "annual_operating_cost": {
+    "value": 19.58,
+    "currency": "THB",
+    "source": "Estimated continuous standby power of 0.5 W for one smart relay/sensor node (4.38 kWh/year) at Thailand ERC/MEA Type 2 small-business flat rate of 4.47 THB/kWh (Sep-Dec 2026, incl. 0.1623 THB/kWh Ft and 7% VAT); no cloud subscription because MQTT broker and backend run locally"
+  },
+  "assumptions": [
+    "Same 100 W lighting load, 60-minute observation window, and vacancy start at minute 35 in both baseline and prototype runs.",
+    "One simulated 20-minute unattended vacancy event occurs per working day across 260 working days per year (0.03333 kWh/day x 260 = 8.6658 kWh/year saved).",
+    "Electricity valued at 4.47 THB/kWh (Thailand ERC/MEA Type 2 small-business flat rate for Sep-Dec 2026 including 0.1623 THB/kWh Ft and 7% VAT), giving 38.74 THB/year gross energy saving.",
+    "Annual net benefit is 38.74 - 19.58 = 19.16 THB/year for a single 100 W fixture with one daily vacancy; simple payback (35.49 years) shows that single-lamp retrofit is not cost-effective unless one sensor/relay controls higher-wattage multi-fixture room circuits or avoids longer unattended periods."
+  ],
+  "difference": 33.33,
+  "annual_benefit": 38.74,
+  "annual_net_benefit": 19.16,
+  "simple_payback_years": 35.490605,
+  "missing_inputs": [
+    "Licensed electrician installation labour and wiring accessories per room",
+    "Measured multi-week building occupancy logs to replace the assumed 1 unattended 20-minute episode per working day",
+    "Shared electricity and maintenance allocation for the gateway, MQTT broker, and database host across all rooms"
+  ]
+}
