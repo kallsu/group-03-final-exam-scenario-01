@@ -1,5 +1,6 @@
 """Synthetic checks of the student evidence and package boundary."""
 from pathlib import Path
+import json
 import shutil
 import subprocess
 import sys
@@ -27,6 +28,13 @@ class SubmissionContractTests(unittest.TestCase):
                      "README.md", "SCENARIO.md", "RUBRIC.md", "STUDENT-GUIDE.md",
                      "AI-EVIDENCE.md", "GITHUB-ACTIONS.md"]:
             shutil.copy(ROOT / name, self.root / name)
+        # The fixtures below are for the example member only, so keep the real
+        # paths/services but use the synthetic one-member roster and group ID
+        # (a real group has its own ID and several members, one record each).
+        staged = load(self.root / "group.yml")
+        example = load(ROOT / "template/group.example.yml")
+        staged["members"], staged["group_id"] = example["members"], example["group_id"]
+        (self.root / "group.yml").write_text(json.dumps(staged, indent=2) + "\n", encoding="utf-8")
         for stem in ("group-answer", "cost-benefit", "debugging", "run", "runtime", "tests"):
             self.copy_example(stem, f"evidence/{stem}.yml")
         for stem in ("ai-use", "individual-reflections"):
