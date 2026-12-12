@@ -1,69 +1,109 @@
 {
-  "group_id": "group-demo",
+  "group_id": "group-03",
   "scenario_id": "S01",
   "project_title": "Building Management",
-  "members":
-    [{ "student_id": "00000001", "github_username": "example-student" }],
-  "paths":
+  "members": [
     {
-      "compose": "compose.yaml",
-      "dependencies":
-        [
-          "requirements.txt",
-          "backend-api/requirements.txt",
-          "ingestion/requirements.txt",
-          "requirements-ci.txt",
-        ],
-      "sources":
-        [
-          "actuators",
-          "automation",
-          "backend-api",
-          "configurations",
-          "database",
-          "devices",
-          "environment",
-          "frontend-web",
-          "gateway",
-          "ingestion",
-          "sensors",
-          "tools",
-          "mqtt_connection.py",
-          "registration_client.py",
-        ],
-      "tests": ["tests"],
-      "schemas": "template",
-      "fixtures": "fixtures",
+      "student_id": "6704860018",
+      "github_username": "Eaint_DM"
     },
-  "commands":
     {
-      "compile": ["python", "-m", "compileall", "-q"],
-      "python_tests": ["python", "-m", "unittest", "discover", "-s", "tests"],
-      "frontend_tests":
-        ["node", "--test", "tests/test_personal_access_frontend.mjs"],
-      "compose": ["docker", "compose"],
+      "student_id": "6704860005",
+      "github_username": "SELENA1405"
     },
-  "urls":
-    { "api": "http://127.0.0.1:18000", "frontend": "http://127.0.0.1:18080" },
-  "mqtt": { "host": "127.0.0.1", "port": 11883, "topic": "my-house/gw/out" },
-  "runtime":
     {
-      "services":
-        [
-          "gateway",
-          "public-broker",
-          "environment",
-          "sensors",
-          "actuators",
-          "automation",
-          "postgres",
-          "ingestion",
-          "backend",
-          "frontend",
-        ],
-      "broker_service": "public-broker",
-      "database_service": "postgres",
-      "gateway_service": "gateway",
-      "probe_fixture": "fixtures/baseline-temperature.json",
+      "student_id": "6704860023",
+      "github_username": "fallen-Eren"
     },
+    {
+      "student_id": "6704860010",
+      "github_username": "OXlucasXO"
+    },
+    {
+      "student_id": "6704860015",
+      "github_username": "kaungnyeinlwin"
+    }
+  ],
+  "paths": {
+    "compose": "compose.yaml",
+    "dependencies": [
+      "requirements.txt",
+      "backend-api/requirements.txt",
+      "ingestion/requirements.txt",
+      "requirements-ci.txt"
+    ],
+    "sources": [
+      "actuators",
+      "automation",
+      "backend-api",
+      "configurations",
+      "database",
+      "devices",
+      "environment",
+      "frontend-web",
+      "gateway",
+      "ingestion",
+      "sensors",
+      "tools",
+      "mqtt_connection.py",
+      "registration_client.py"
+    ],
+    "tests": [
+      "tests"
+    ],
+    "schemas": "template",
+    "fixtures": "fixtures"
+  },
+  "commands": {
+    "compile": [
+      "python",
+      "-m",
+      "compileall",
+      "-q"
+    ],
+    "python_tests": [
+      "python",
+      "-m",
+      "unittest",
+      "discover",
+      "-s",
+      "tests"
+    ],
+    "frontend_tests": [
+      "node",
+      "--test",
+      "tests/test_personal_access_frontend.mjs"
+    ],
+    "compose": [
+      "docker",
+      "compose"
+    ]
+  },
+  "urls": {
+    "api": "http://127.0.0.1:18000",
+    "frontend": "http://127.0.0.1:18080"
+  },
+  "mqtt": {
+    "host": "127.0.0.1",
+    "port": 11883,
+    "topic": "my-house/gw/out"
+  },
+  "runtime": {
+    "services": [
+      "gateway",
+      "public-broker",
+      "environment",
+      "sensors",
+      "actuators",
+      "automation",
+      "postgres",
+      "ingestion",
+      "backend",
+      "frontend"
+    ],
+    "broker_service": "public-broker",
+    "database_service": "postgres",
+    "gateway_service": "gateway",
+    "probe_fixture": "fixtures/baseline-temperature.json"
+  }
 }

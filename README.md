@@ -62,6 +62,16 @@ mosquitto_sub -h test.mosquitto.org -p 1883 -i "observe-${IOT_RUN_ID}" -q 1 -t "
 
 With the independent subscriber running, register `t1` and wait for its telemetry envelope. Match an observed UUID to the raw JSON, typed SQL and dashboard API results using the queries above. In a second terminal, a direct ingestion probe can publish a fresh fixture with `mosquitto_pub -h test.mosquitto.org -p 1883 -i "inject-${IOT_RUN_ID}" -q 1 -t "iot-class/${IOT_RUN_ID}/gw/out" -f reading.json`. Identify which observations came from the Gateway and which came from the injector. Record broker, topic, UUID, raw/SQL/UI results and limitations in group YAML. Stop the independent subscriber and run `docker compose -p s01-external -f compose.yaml -f compose.external.yaml down --volumes` at the end of this disposable test. The local CI run uses the local broker.
 
+## S01 additions
+
+Room A is `bedroom_1` and Room B is `bedroom_2`. Register the S01 devices `t1 t2 ac1 ac2 h1 h2 f3 o1 o2 l1 l2 p1 p2 e2 d2` in **Device registration**. The `automation` service applies the US-01 to US-05 rules (precedence: load shedding > manual command for 15 min > schedule > sensor rules) and commands equipment only through the backend API.
+
+- **Roles (US-06).** Commands need `Authorization: Bearer <token>`. The public synthetic demo tokens are `demo-operator-token` (may command), `demo-viewer-token` (read only, denied with 403) and `demo-automation-token` (automation service). Only their SHA-256 digests are kept. `GET /api/v1/command-audit` lists attempts without credentials.
+- **Scenario inputs.** To inject a fixture reading, use `docker compose exec environment python -c "import urllib.request as u; u.urlopen(u.Request('http://localhost:8081/devices/t1/telemetry', data=b'{\"value\": 31.0}', method='PUT'))"`. The reading then evolves under the normal room physics.
+- **Simulated clock (US-03, US-05).** Use `POST http://localhost:8082/clock` inside the automation container with `{"set_local": "2026-12-15T17:59:00"}`, `{"advance_seconds": 60}` or `{"reset": true}` (Asia/Bangkok). `GET /api/v1/automation/state` and `/api/v1/automation/decisions` show timers, runtime and persisted decisions.
+- **Alerts (US-07).** `GET /api/v1/alerts` returns active alerts and raise/recover history.
+- **Cost comparison (US-08).** `python tools/s01_cost_compare.py` replays the same timeline with and without automation.
+
 ## Project materials
 
 - [Student guide](STUDENT-GUIDE.md), [scenario stories](SCENARIO.md), [synthetic cases](fixtures/scenario-cases.yml) and [rubric](RUBRIC.md)
