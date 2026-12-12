@@ -26,7 +26,7 @@ function actuator(states, id, name) {
     if (!s) return `<li>${esc(name)}: <span class="status unknown">not registered</span></li>`;
     const o = s.observed;
     const text = o.state === 'unknown' ? 'unknown' : `${o.value ? 'ON' : 'OFF'}${o.state === 'stale' ? ' (stale — unconfirmed)' : ''}`;
-    return `<li>${esc(name)} <code>${esc(id)}</code>: <strong class="status ${o.state === 'fresh' ? String(o.value) : 'unknown'}">${esc(text)}</strong></li>`;
+    return `<li>${esc(name)} <code>${esc(id)}</code>: <strong class="status ${o.state === 'fresh' ? (o.value ? 'state-on' : 'state-off') : 'unknown'}">${esc(text)}</strong></li>`;
 }
 
 async function refresh() {

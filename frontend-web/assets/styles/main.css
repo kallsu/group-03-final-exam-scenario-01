@@ -611,3 +611,5 @@ pre {
         flex-wrap: wrap
     }
 }
+/* Equipment state is information, not an alarm: neutral colours (M5 phone review). */
+.status.state-on{color:#1d4f91}.status.state-off{color:#555}
