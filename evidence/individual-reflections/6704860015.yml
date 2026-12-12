@@ -1,0 +1,52 @@
+student_id: "6704860015"
+reflections:
+  - topic: "Automation architecture"
+    reflection: |
+      My main implementation contribution is the automation rule engine and HTTP
+      commander. The engine arbitrates between rules by priority, while the commander
+      provides a path for the service to issue actuator commands. I then added the US-01
+      temperature cooling rule and the US-02 Room B humidity ventilation rule with
+      simulator feedback. This work is represented by commits 96e7482, a047dbb and
+      369ebde.
+    evidence_refs:
+      - "automation/engine.py"
+      - "automation/commander.py"
+      - "automation/rules.py"
+      - "automation/main.py"
+      - "automation/config.py"
+      - "tests/test_automation_engine.py"
+      - "tests/test_climate.py"
+
+  - topic: "Rule decisions and actuator feedback"
+    reflection: |
+      The rule engine connects sensor readings to control actions: the temperature and
+      humidity rules evaluate their configured conditions, then the actuator/simulator
+      path provides feedback that can be checked. Keeping priority arbitration in the
+      engine makes competing decisions explicit instead of scattering precedence through
+      individual rules. The committed tests exercise engine behaviour and climate actions.
+    evidence_refs:
+      - "automation/engine.py"
+      - "automation/rules.py"
+      - "devices/fan.py"
+      - "environment/environment.py"
+      - "tests/test_automation_engine.py"
+      - "tests/test_actuators.py"
+
+  - topic: "Integration and limitations"
+    reflection: |
+      The S01 automation service is part of a simulated building stack, so its successful
+      command path and feedback demonstrate the scenario but do not establish reliability
+      for physical equipment. The implementation and tests should be read together: the
+      service, actuator simulator and climate tests provide evidence for the automated
+      behaviours, while deployment and real-device safety would need separate validation.
+    evidence_refs:
+      - "automation/main.py"
+      - "actuators/main.py"
+      - "tests/test_actuators.py"
+      - "tests/test_climate.py"
+
+ai_entry_ids:
+  - "AI-6704860015-01"
+  - "AI-6704860015-02"
+  - "AI-6704860015-03"
+integrity_confirmation: true
