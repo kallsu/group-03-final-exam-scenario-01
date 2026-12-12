@@ -1,18 +1,68 @@
 student_id: "6704860015"
 entries:
-  # Replace this blank entry with an accurate record, following template/ai-use.example.yml.
-  - id: ""
-    date_utc: ""
-    task_ref: ""
-    tool: ""
-    purpose: ""
-    prompt_excerpt: ""
-    response_excerpt: ""
-    decision: ""
-    reason: ""
-    output_used: ""
-    verification_method: ""
-    verification_result: ""
-    evidence_refs: []
-# If you did not use AI individually, remove the blank entry and add a truthful
-# no_individual_use_reason instead. Do not submit this unfinished template.
+  - id: "AI-6704860015-01"
+    date_utc: "TODO: UTC timestamp of this chat, e.g. 2026-12-DDTHH:MM:SSZ"
+    task_ref: "US-04 cancellation endpoint and slot release (backend)"
+    tool: "Claude (claude.ai chat), Claude Sonnet 5.5 - TODO: confirm model shown in your chat"
+    purpose: "Plan the DELETE /api/bookings/{id} workflow and how cancellation should release a slot without deleting records."
+    prompt_excerpt: |
+      "First go through our Plan.md and Step by Step Guide of MEMBER 5 ... Based on
+      SCENARIO.md, README.md to understand the scenario and then go through RUBRIC.md ..."
+    response_excerpt: |
+      "Cancel is a status change to CANCELLED, never a delete. Look up and lock the booking
+      row with SELECT ... FOR UPDATE, check the status is PENDING/APPROVED/PUBLISHED, then
+      UPDATE the status. Do not touch approvals or time_slots. Slot release needs no extra
+      code because only APPROVED and PUBLISHED occupy a room."
+    decision: "TODO: adopted / adapted / rejected"
+    reason: "TODO: your own reason, e.g. it matches the scenario rules and the group Plan.md locking decision"
+    output_used: "TODO: what you actually used, e.g. the transactional status update in cancel_booking and the no-delete rule"
+    verification_method: "TODO: what you did, e.g. checked against SCENARIO.md US-04, ran DELETE requests with curl on a fresh stack"
+    verification_result: "TODO: what you observed, e.g. 204 with empty body, repeat cancel gave 409 INVALID_TRANSITION, unknown id gave 404, approval retained"
+    evidence_refs:
+      - "backend/app/domain/ports.py"
+      - "backend/app/application/service.py"
+      - "backend/app/infrastructure/postgres.py"
+      - "backend/app/presentation/api.py"
+      - "TODO: commit hashes you made for this work"
+
+  - id: "AI-6704860015-02"
+    date_utc: "TODO: UTC timestamp"
+    task_ref: "US-04 merge of main into the cancellation branch"
+    tool: "Claude (claude.ai chat), Claude Sonnet 5.5 - TODO: confirm model"
+    purpose: "Resolve whole-file merge conflicts in ports.py, service.py and api.py after main replaced the starter code."
+    prompt_excerpt: |
+      Pasted the merge output ("CONFLICT (content): Merge conflict in backend/app/application/service.py ...")
+      and the main versions of api.py.
+    response_excerpt: |
+      "Take main's version of the three files, then re-add only your cancel code. Drop the old Session
+      header and use the try/except DomainError pattern with Response(status_code=204)."
+    decision: "TODO: adopted / adapted / rejected"
+    reason: "TODO: e.g. the starter-based version no longer matched main's error handling"
+    output_used: "TODO: e.g. the merged api.py route and one-argument cancel_booking(booking_id) signature"
+    verification_method: "TODO: e.g. searched for conflict markers, ran py_compile on each file, rebuilt with docker compose down -v / up --build"
+    verification_result: "TODO: what you observed"
+    evidence_refs:
+      - "backend/app/presentation/api.py"
+      - "TODO: merge commit hash"
+
+  - id: "AI-6704860015-03"
+    date_utc: "TODO: UTC timestamp"
+    task_ref: "US-04 cancel interface and cancellation tests"
+    tool: "Claude (claude.ai chat), Claude Sonnet 5.5 - TODO: confirm model"
+    purpose: "Draft the Cancel button module and the cancellation test script."
+    prompt_excerpt: |
+      "for tests/run.sh and frontend/scripts/ give me the update" (with run.sh, http.js, index.js,
+      publish.js and schedule.js attached)
+    response_excerpt: |
+      "cancel.js (new) shows a Cancel booking button only for PENDING, APPROVED and PUBLISHED, asks
+      confirm(), sends DELETE, then reloads detail, list and schedule. run.sh adds 7 groups of cancel tests."
+    decision: "TODO: adopted / adapted / rejected"
+    reason: "TODO: your own reason"
+    output_used: "TODO: which files or parts you kept, and what you changed (e.g. real availability function name)"
+    verification_method: "TODO: e.g. ran bash tests/run.sh on a fresh stack and tried each status in the browser"
+    verification_result: "TODO: pass/fail counts and any test you had to fix"
+    evidence_refs:
+      - "frontend/scripts/cancel.js"
+      - "frontend/scripts/index.js"
+      - "tests/run.sh"
+      - "TODO: commit hashes and screenshot file names"
