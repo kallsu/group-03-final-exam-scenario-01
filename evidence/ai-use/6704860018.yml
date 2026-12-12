@@ -1,0 +1,117 @@
+{
+  "student_id": "6704860018",
+  "entries": [
+    {
+      "id": "AI-01",
+      "date_utc": "2026-12-12T05:10:00Z",
+      "task_ref": "S01-ENERGY",
+      "tool": "Browser WebChat",
+      "model": "Gemini",
+      "purpose": "Design the US-04 simulated power meter, Room B essential/discretionary load model, and peak-power load-shedding rules",
+      "prompt_excerpt": "Help design simulated Room B power meters, essential vs. discretionary loads, and peak-power load-shedding rules that integrate with the existing sensors, actuators, and environment modules.",
+      "response_excerpt": "Proposed separating load priority classes (essential vs. discretionary) in a load module, calculating room power draw in a power meter module, and shedding only discretionary loads when total power exceeds the threshold.",
+      "decision": "adapted",
+      "reason": "Adapted device identifiers, wattage defaults, and callback interfaces to match the existing sensors/main.py, actuators/main.py, and environment/environment.py conventions in the repository.",
+      "output_used": "Implemented devices/power_meter.py, devices/load.py, and automation/energy_rules.py, wired them into environment/environment.py, sensors/main.py, and actuators/main.py, and updated tests/test_actuators.py.",
+      "verification_method": "Ran python -m unittest discover -s tests to confirm discretionary loads shed above threshold while essential loads remain powered and existing actuator tests pass.",
+      "verification_result": "All actuator and energy unit tests passed locally on commit 6a21f49.",
+      "evidence_refs": [
+        "devices/power_meter.py",
+        "devices/load.py",
+        "automation/energy_rules.py",
+        "environment/environment.py",
+        "sensors/main.py",
+        "actuators/main.py",
+        "tests/test_actuators.py"
+      ],
+      "limitations": "WebChat did not run the repository test suite, so integration with the existing MQTT sensor/actuator loops and unit tests had to be verified locally."
+    },
+    {
+      "id": "AI-02",
+      "date_utc": "2026-12-12T06:40:00Z",
+      "task_ref": "S01-COST",
+      "tool": "Browser WebChat",
+      "model": "Gemini",
+      "purpose": "Structure the deterministic US-08 baseline-versus-prototype lighting energy comparison script and energy unit tests",
+      "prompt_excerpt": "Help write a replayable Python CLI script tools/cost_compare.py comparing a 60-minute baseline lighting run against the 5-minute vacancy timeout prototype and add matching tests.",
+      "response_excerpt": "Suggested computing on-minutes and Wh energy from a shared 60-minute occupancy trace for a 100 W fixture (60.0 min / 100.0 Wh baseline vs. 40.0 min / 66.67 Wh prototype) and outputting structured JSON with case ID S01-COST.",
+      "decision": "adapted",
+      "reason": "Aligned the simulation with automation/time_rules.py and SCENARIO.md US-08 requirements so both runs share identical inputs and output reproducible figures.",
+      "output_used": "Implemented tools/cost_compare.py and expanded tests/test_energy.py to assert deterministic baseline, prototype, and savings outputs.",
+      "verification_method": "Executed python tools/cost_compare.py and python -m unittest discover -s tests locally.",
+      "verification_result": "tools/cost_compare.py deterministically output 100.0 Wh baseline, 66.67 Wh prototype, and 33.33 Wh saved for case S01-COST, and all unit tests passed on commit 33c4bca.",
+      "evidence_refs": [
+        "tools/cost_compare.py",
+        "tests/test_energy.py",
+        "automation/time_rules.py"
+      ],
+      "limitations": "The script models a single deterministic 60-minute episode rather than multi-day measured building telemetry."
+    },
+    {
+      "id": "AI-03",
+      "date_utc": "2026-12-12T07:15:00Z",
+      "task_ref": "F-04",
+      "tool": "Browser WebChat",
+      "model": "Gemini",
+      "purpose": "Extend the web dashboard with room overview cards, humidity/power charts, explicit history outage errors, 390 px mobile layout, and neutral equipment-state styling",
+      "prompt_excerpt": "Help update frontend-web to add a room overview panel, humidity and power charts, an explicit history-unavailable error banner instead of an empty state, a 390 px phone layout, and neutral styling for normal equipment states.",
+      "response_excerpt": "Proposed modularizing room rendering into frontend-web/scripts/rooms.js, displaying a dedicated #history-error banner on failed fetches in telemetry.js, adding responsive CSS rules for narrow phone viewports, and replacing alert-coloured on/off badges with neutral state pills.",
+      "decision": "adapted",
+      "reason": "Adjusted DOM selectors, API payload keys, and CSS classes to fit the existing frontend-web/index.html and scripts, and followed up with commit 9f6112c so routine on/off equipment states use neutral colours rather than red/green alarm colours.",
+      "output_used": "Added frontend-web/scripts/rooms.js and updated frontend-web/index.html, frontend-web/scripts/telemetry.js, frontend-web/scripts/automation.js, and frontend-web/assets/styles/main.css.",
+      "verification_method": "Loaded http://127.0.0.1:18080 in the browser at desktop and 390 px phone widths, inspected room cards, charts, and neutral state badges, and confirmed #history-error appeared when the database was stopped.",
+      "verification_result": "Room overview, humidity/power charts, neutral state styling, 390 px phone layout, and explicit outage error messages rendered cleanly in the browser on commits c45c927 and 9f6112c.",
+      "evidence_refs": [
+        "frontend-web/index.html",
+        "frontend-web/assets/styles/main.css",
+        "frontend-web/scripts/rooms.js",
+        "frontend-web/scripts/telemetry.js",
+        "frontend-web/scripts/automation.js"
+      ],
+      "limitations": "WebChat could not preview rendered browser layout or narrow-screen overflow, so responsive layout and visual contrast were verified manually in browser dev tools."
+    },
+    {
+      "id": "AI-04",
+      "date_utc": "2026-12-12T10:36:00Z",
+      "task_ref": "F-04",
+      "tool": "Browser WebChat",
+      "model": "Gemini",
+      "purpose": "Troubleshoot the live F-04 history-read interruption test on Docker Compose and format the F-04 record in evidence/debugging.yml",
+      "prompt_excerpt": "Help me run the F-04 history outage test against the Docker Compose stack, diagnose why GET /api/v1/telemetry returned total 0, and structure the F-04 entry to match template/debugging.schema.yml.",
+      "response_excerpt": "Initially suggested querying /api/v1/telemetry/history and publishing fixtures/baseline-temperature.json; after checking backend-api/app/routes/telemetry_routes.py and ingestion logs, adjusted to GET /api/v1/telemetry with a current UTC timestamp and explicit start query parameter.",
+      "decision": "adapted",
+      "reason": "The suggested /api/v1/telemetry/history route did not exist and the static fixture timestamp fell outside the default 5-minute history window. I checked backend-api/app/routes/telemetry_routes.py, ingestion logs, and frontend-web/scripts/telemetry.js directly, then ran F-04 with fresh UUID 8f539a8a-3e55-4910-b2be-d318a3b7cef0.",
+      "output_used": "Adapted curl verification steps, recovery query with start=2026-12-12T10:25:00Z, and schema-formatted F-04 JSON containing my own observed HTTP 200/503/200 responses, backend OperationalError logs, and dashboard error text.",
+      "verification_method": "Stopped and restarted the postgres container with docker compose stop/start postgres, checked HTTP responses and backend logs, inspected http://127.0.0.1:18080 during outage and after recovery, and validated evidence/debugging.yml using tools/validate.py.",
+      "verification_result": "Verified HTTP 200 with event_id 8f539a8a-3e55-4910-b2be-d318a3b7cef0 before outage, HTTP 503 safe JSON and dashboard retrieval error banners during outage, HTTP 200 returning the exact same event_id after recovery, and passing schema validation.",
+      "evidence_refs": [
+        "evidence/debugging.yml",
+        "backend-api/app/routes/telemetry_routes.py",
+        "frontend-web/scripts/telemetry.js"
+      ],
+      "limitations": "WebChat had no direct access to my running Docker containers or browser view, so all endpoints, logs, UUIDs, and dashboard states had to be executed and checked locally."
+    },
+    {
+      "id": "AI-05",
+      "date_utc": "2026-12-12T10:50:00Z",
+      "task_ref": "S01-COST",
+      "tool": "Browser WebChat",
+      "model": "Gemini",
+      "purpose": "Draft evidence/cost-benefit.yml in template/cost-benefit.schema.yml from the replayable tools/cost_compare.py output",
+      "prompt_excerpt": "Draft evidence/cost-benefit.yml matching template/cost-benefit.schema.yml using python tools/cost_compare.py (100.0 Wh baseline vs 66.67 Wh prototype), including hardware cost, operating cost, assumptions, and missing inputs.",
+      "response_excerpt": "Proposed JSON matching cost-benefit.schema.yml with difference 33.33 Wh, per-room smart relay and PIR sensor BOM (680 THB), standby operating cost (19.58 THB/year at 4.47 THB/kWh), annual net benefit 19.16 THB, simple payback 35.490605 years, and explicit missing_inputs.",
+      "decision": "adapted",
+      "reason": "Verified requirement_id S01-COST against SCENARIO.md and tools/validate.py, checked every arithmetic constraint in validate_cost() (baseline minus prototype, net benefit, simple payback), and ensured single-fixture payback limitations and excluded installation labour were stated explicitly.",
+      "output_used": "Schema-formatted evidence/cost-benefit.yml grounded in the local tools/cost_compare.py output and verified against tools/validate.py.",
+      "verification_method": "Ran python tools/cost_compare.py locally, checked validate_cost() arithmetic in tools/validate.py, validated schema and file references, and ran python -m unittest discover -s tests.",
+      "verification_result": "tools/cost_compare.py reproduced 100.0 Wh vs 66.67 Wh (33.33 Wh difference), tools/validate.py passed all schema, math, and reference checks, and all unit tests passed.",
+      "evidence_refs": [
+        "evidence/cost-benefit.yml",
+        "tools/cost_compare.py",
+        "tests/test_energy.py",
+        "tools/validate.py"
+      ],
+      "limitations": "Hardware pricing, standby power draw, and daily vacancy frequency are estimated benchmarks rather than site-measured building audit data and are documented in assumptions and missing_inputs."
+    }
+  ]
+}
