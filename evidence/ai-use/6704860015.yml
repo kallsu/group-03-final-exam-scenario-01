@@ -14,7 +14,6 @@ entries:
     verification_method: "Automated tests run by Claude (AI assistant) on 2026-12-13, after the commits, at the member's request. Ran tests/test_automation_engine.py at 96e7482 and at main (be78f43), with the actuator and submission contract tests."
     verification_result: "All 6 engine tests passed at be78f43. At 96e7482 the run gave 21 passed, 1 failed; the failure was in tests/test_submission_contract.py (run identity differs from group.yml), not an engine test."
     evidence_refs:
-      - "commit 96e7482"
       - "automation/engine.py"
       - "automation/commander.py"
       - "tests/test_automation_engine.py"
@@ -33,7 +32,6 @@ entries:
     verification_method: "Automated tests run by Claude (AI assistant) on 2026-12-13, after the commits, at the member's request. Ran the engine, actuator and submission contract tests at a047dbb, and the AC-01 tests in tests/test_climate.py at main (be78f43)."
     verification_result: "22 passed at a047dbb. At be78f43 both AC-01 tests passed (Room A cools while Room B is unaffected; cooling stops below 26 C). The Docker Compose stack was not run."
     evidence_refs:
-      - "commit a047dbb"
       - "automation/rules.py"
       - "automation/main.py"
       - "automation/config.py"
@@ -54,7 +52,6 @@ entries:
     verification_method: "Automated tests run by Claude (AI assistant) on 2026-12-13, after the commits, at the member's request. Ran the engine, climate, actuator and submission contract tests at 369ebde, at merge a3ad7e6 and at main (be78f43)."
     verification_result: "At 369ebde alone: 24 passed, 3 failed, because f3 was not yet in that branch's device registry (added separately in 440c38d). After merge a3ad7e6 and at be78f43: all 27 passed."
     evidence_refs:
-      - "commit 369ebde"
       - "devices/humidity_sensor.py"
       - "devices/fan.py"
       - "environment/environment.py"
