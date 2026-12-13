@@ -34,7 +34,9 @@ reflections:
       - "tests/test_climate.py"
       - "tests/test_actuators.py"
       - "configurations/device_registry.py"
+
 ai_entry_ids:
   - "AI-6704860015-01"
   - "AI-6704860015-02"
   - "AI-6704860015-03"
+integrity_confirmation: true
