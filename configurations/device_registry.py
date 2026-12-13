@@ -95,7 +95,15 @@ DEVICE_REGISTRY: Mapping[str, DeviceSpec] = MappingProxyType({
 })
 
 # Simulated rated draw of each switchable load in watts (US-04, US-08).
-LOAD_WATTS = MappingProxyType({"l1": 100, "l2": 100, "e2": 250, "d2": 200})
+LOAD_WATTS = MappingProxyType({
+    "l1": 100,
+    "l2": 100,
+    "ac1": 200,
+    "ac2": 200,
+    "f3": 50,
+    "e2": 250,
+    "d2": 200,
+})
 
 # Collect each sensor metric once. dict.fromkeys preserves first-seen order;
 # the Gateway uses these names to build its MQTT subscription filters.
