@@ -1,0 +1,61 @@
+{
+  "student_id": "6704860018",
+  "reflections": [
+    {
+      "topic": "US-04 power metering, Room B loads, and discretionary load shedding",
+      "reflection": "I implemented the US-04 energy monitoring and load-shedding layer by building simulated power meters (devices/power_meter.py), essential and discretionary Room B loads (devices/load.py), and threshold-based load-shedding rules (automation/energy_rules.py), then integrating them into environment/environment.py, sensors/main.py, actuators/main.py, and tests/test_actuators.py. Separating essential from discretionary loads keeps critical equipment powered during peak-demand shedding while making the control behaviour straightforward to verify with unit tests (adapted from AI-01).",
+      "evidence_refs": [
+        "devices/power_meter.py",
+        "devices/load.py",
+        "automation/energy_rules.py",
+        "environment/environment.py",
+        "sensors/main.py",
+        "actuators/main.py",
+        "tests/test_actuators.py"
+      ]
+    },
+    {
+      "topic": "US-08 deterministic cost comparison and responsive dashboard design",
+      "reflection": "For US-08, I created tools/cost_compare.py and updated tests/test_energy.py (AI-02) so both baseline and prototype lighting runs execute deterministically over the same 60-minute occupancy trace and reproduce 100.0 Wh versus 66.67 Wh on any clean checkout. On the dashboard (AI-03), I added room overview panels, humidity and power charts, a 390 px phone-width responsive layout, and an explicit history-error banner, then refined equipment-state badges to neutral colours so normal on/off states do not compete visually with real alert severities. I also cleaned up S01 test module filenames so unittest discovery runs cleanly.",
+      "evidence_refs": [
+        "tools/cost_compare.py",
+        "tests/test_energy.py",
+        "frontend-web/index.html",
+        "frontend-web/assets/styles/main.css",
+        "frontend-web/scripts/rooms.js",
+        "frontend-web/scripts/telemetry.js",
+        "frontend-web/scripts/automation.js"
+      ]
+    },
+    {
+      "topic": "F-04 live database outage testing and recovery diagnosis",
+      "reflection": "Running F-04 live against the Docker Compose stack revealed two operational details that code reading alone missed: the history endpoint is /api/v1/telemetry (not /telemetry/history) and defaults to a 5-minute window, which initially made an older fixture reading appear as total 0 even though ingestion had stored it in PostgreSQL. Publishing a fresh event (UUID 8f539a8a-3e55-4910-b2be-d318a3b7cef0) with a current timestamp confirmed that stopping PostgreSQL returns HTTP 503 with safe non-leaking JSON, logs OperationalError in backend-api, and renders visible retrieval errors on the dashboard, while restarting PostgreSQL restores the exact pre-outage event (AI-04).",
+      "evidence_refs": [
+        "evidence/debugging.yml",
+        "backend-api/app/routes/telemetry_routes.py",
+        "frontend-web/scripts/telemetry.js",
+        "compose.yaml"
+      ]
+    },
+    {
+      "topic": "Cost-benefit trade-offs, repository validation, and AI verification",
+      "reflection": "Across AI-01 through AI-05, browser WebChat accelerated drafting and troubleshooting, but verifying every output locally caught real mistakes—including a nonexistent API route and container behaviours WebChat could not observe. In S01-COST (AI-05), checking the arithmetic against tools/validate.py showed that controlling a single 100 W fixture for one 20-minute unattended vacancy per working day yields a 35.49-year simple payback once standby power is counted; documenting that honestly with missing_inputs gives facilities managers a realistic decision basis instead of inflated savings. I also fixed validation blockers in group.yml and F-03 (tests/test_contract.py) so strict repository checks pass.",
+      "evidence_refs": [
+        "evidence/cost-benefit.yml",
+        "evidence/ai-use/6704860018.yml",
+        "tools/cost_compare.py",
+        "tools/validate.py",
+        "tests/test_contract.py",
+        "group.yml"
+      ]
+    }
+  ],
+  "ai_entry_ids": [
+    "AI-01",
+    "AI-02",
+    "AI-03",
+    "AI-04",
+    "AI-05"
+  ],
+  "integrity_confirmation": true
+}
