@@ -52,7 +52,8 @@ class ActuatorApiTests(unittest.TestCase):
         self.service = ActuatorService(self.registration, self.transport, clock=lambda: self.now,
                                        utcnow=lambda: datetime(2026, 1, 1, tzinfo=timezone.utc))
         self.client = TestClient(Application(repository=Mock(), registration_service=self.registration,
-                                            actuator_service=self.service).app)
+                                            actuator_service=self.service).app,
+                                  headers={"Authorization": "Bearer demo-operator-token"})
         self.session = str(uuid4())
 
     def report(self, value=False, sequence=1, command_id=None, **changes):

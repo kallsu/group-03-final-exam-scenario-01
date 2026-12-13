@@ -1,30 +1,67 @@
 cases:
-  # Replace each blank with the actual trigger, observation, diagnosis, rerun and evidence.
   - id: "F-01"
-    student_id: ""
-    trigger: ""
-    observed: ""
-    diagnosis: ""
-    rerun_outcome: ""
-    evidence_refs: []
+    student_id: "6704860005"
+    trigger: "Published the baseline-temperature fixture twice to my-house/gw/out with QoS 1, identical body and fresh UUID 7b7feba6-9037-4fef-a2ff-651209503f63."
+    observed: |
+      Native stack (Mosquitto, PostgreSQL 16, uvicorn and nginx): telemetry_events contained
+      one row for the UUID, with numeric_value 31.5 C and raw_event stored on the same row.
+      Traces showed two mqtt_received/message_validated/queue_enqueued chains, one
+      database_inserted stage and one database_duplicate stage.
+    diagnosis: "event_id is the telemetry_events primary key, so the duplicate delivery hits the unique constraint and is recorded as database_duplicate rather than creating another row."
+    rerun_outcome: "A rerun with fresh UUID a8e04fbd-e4d6-4add-b6b0-1a13f81c00dc again produced one row and a database_duplicate trace."
+    evidence_refs:
+      - "fixtures/baseline-temperature.json"
+      - "ingestion/database.py"
+      - "database/init.sql"
+      - "tests/test_broker_pipeline.py"
   - id: "F-02"
-    student_id: ""
-    trigger: ""
-    observed: ""
-    diagnosis: ""
-    rerun_outcome: ""
-    evidence_refs: []
+    student_id: "6704860010"
+    trigger: "Stopped PostgreSQL, published event A during the outage, restored PostgreSQL, then published event B with fresh UUIDs."
+    observed: |
+      Native stack (Mosquitto, PostgreSQL 16, uvicorn and nginx). During a short outage
+      (6 seconds), A (03fe84ce-859c-47ed-adb2-cc86d26520c0) waited in the worker queue and
+      was inserted once after restore; its ingestion stages were available in the ingestion
+      log because the trace table was also unavailable. During a long outage (45 seconds),
+      A (5db646e2-4631-4067-8c0b-d2f944bd1eac) reached database_write_failed with RuntimeError
+      and PoolTimeout and had zero rows. B (c6a21b32-0130-4cb7-97e8-eec5782dea85) was
+      inserted once about 9 seconds after publication when the pool reconnected. During the
+      outage, actuator status reads were refused and device_stale alerts were raised; they
+      recovered after PostgreSQL returned.
+    diagnosis: "The worker retries writes only while the pool timeout permits. After timeout, A is failed rather than replayed. Since trace rows require the unavailable database, the ingestion log is the authoritative failure record."
+    rerun_outcome: "B was processed exactly once after restore. A remained traceable as failed by UUID in the ingestion log. A durable retry queue was recommended but is not implemented."
+    evidence_refs:
+      - "ingestion/worker.py"
+      - "ingestion/database.py"
+      - "backend-api/app/services/alert_service.py"
   - id: "F-03"
-    student_id: ""
-    trigger: ""
-    observed: ""
-    diagnosis: ""
-    rerun_outcome: ""
-    evidence_refs: []
+    student_id: "6704860005"
+    trigger: "Published a temperature event with UUID 541481ad-aad8-4e0c-9cac-e7e4045baa68 whose value was the string \"31.5\"."
+    observed: |
+      Native stack (Mosquitto, PostgreSQL 16, uvicorn and nginx): there were zero raw or
+      processed rows for the UUID. The trace showed mqtt_received followed by message_rejected
+      with error_type ValueError and message "numeric metric requires a finite number"; the
+      payload was not echoed.
+    diagnosis: "EventTransformer.validate checks metric value types before enqueueing, so the invalid value never reaches SQL."
+    rerun_outcome: "A corrected event with fresh UUID 5cc6dfdc-6c55-4a8b-b4d8-0baaa0316e40 was stored with numeric_value 31.5 and unit C."
+    evidence_refs:
+      - "ingestion/event_transformer.py"
+      - "tests/test_contract.py"
   - id: "F-04"
-    student_id: ""
-    trigger: ""
-    observed: ""
-    diagnosis: ""
-    rerun_outcome: ""
-    evidence_refs: []
+    student_id: "6704860018"
+    trigger: "Published a known temperature event (UUID 8f539a8a-3e55-4910-b2be-d318a3b7cef0, device t1, 31.5 C), confirmed it through GET /api/v1/telemetry, stopped PostgreSQL, requested history, then restarted PostgreSQL and queried history again."
+    observed: |
+      Docker Compose stack (Mosquitto, PostgreSQL 18.6, uvicorn and nginx). Before the outage,
+      the history endpoint returned HTTP 200 and the event. During the outage, the history and
+      health endpoints returned HTTP 503 with a generic service_unavailable response. Backend
+      logs recorded OperationalError; the dashboard showed retrieval error messages and the
+      history-error banner rather than presenting an empty result.
+    diagnosis: "The backend catches database OperationalError and returns HTTP 503 with a safe generic error. The dashboard renders the failed history request as an error. The connection pool reconnects after PostgreSQL restarts."
+    rerun_outcome: "After PostgreSQL restarted, health and history returned HTTP 200 with the same event, and refreshing the dashboard cleared the retrieval errors."
+    evidence_refs:
+      - "backend-api/app/routes/telemetry_routes.py"
+      - "frontend-web/scripts/telemetry.js"
+      - "frontend-web/scripts/rooms.js"
+      - "frontend-web/scripts/alerts.js"
+      - "frontend-web/scripts/automation.js"
+      - "frontend-web/index.html"
+      - "compose.yaml"

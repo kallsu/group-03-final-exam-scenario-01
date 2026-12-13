@@ -1,11 +1,49 @@
 student_id: "6704860005"
 reflections:
-  # Replace these blanks with your own reflections and committed evidence paths.
-  - topic: ""
-    reflection: ""
-    evidence_refs: []
-  - topic: ""
-    reflection: ""
-    evidence_refs: []
-ai_entry_ids: []
-integrity_confirmation: false
+  - topic: "Telemetry contract and device mapping"
+    reflection: |
+      My committed work defines the S01 device and room mappings, then extends telemetry
+      validation through the gateway, ingestion service and SQL schema for humidity,
+      occupancy and power. This ties each reading to the room/device contract before it is
+      stored, rather than treating the new metrics as dashboard-only data. The work is
+      represented by commits 440c38d and 66da067.
+    evidence_refs:
+      - "configurations/device_registry.py"
+      - "configurations/room_layout.py"
+      - "gateway/gateway.py"
+      - "ingestion/event_transformer.py"
+      - "backend-api/app/data/s01_schema.py"
+      - "database/s01.sql"
+      - "tests/test_contract.py"
+
+  - topic: "Validation and reliability evidence"
+    reflection: |
+      I added contract tests for the S01 telemetry path and recorded F-01 duplicate-delivery
+      and F-03 invalid-value observations. These cases distinguish idempotent handling of a
+      repeated UUID from rejecting an invalid metric before it is stored. The commits are
+      1d39a54 and 61d4390; the evidence describes observed outcomes, while the tests cover
+      the corresponding contracts.
+    evidence_refs:
+      - "tests/test_broker_pipeline.py"
+      - "tests/test_contract.py"
+      - "evidence/debugging.yml"
+      - "fixtures/baseline-temperature.json"
+
+  - topic: "Integration and submission checks"
+    reflection: |
+      I documented the S01 run procedure and external MQTT path, and compiled the group
+      answer from the story owners' sections. I also made the submission contract test use
+      synthetic group data so it can check the package contract without depending on the
+      real roster. These changes are in commits 0a54ed6, cd031ba and 61d4390.
+    evidence_refs:
+      - "STUDENT-GUIDE.md"
+      - "compose.external.yaml"
+      - "evidence/group-answer.yml"
+      - "tests/test_submission_contract.py"
+
+ai_entry_ids:
+  - "AI-6704860005-01"
+  - "AI-6704860005-02"
+  - "AI-6704860005-03"
+  - "AI-6704860005-04"
+integrity_confirmation: true

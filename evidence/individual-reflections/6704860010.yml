@@ -1,11 +1,45 @@
 student_id: "6704860010"
 reflections:
-  # Replace these blanks with your own reflections and committed evidence paths.
-  - topic: ""
-    reflection: ""
-    evidence_refs: []
-  - topic: ""
-    reflection: ""
-    evidence_refs: []
-ai_entry_ids: []
-integrity_confirmation: false
+  - topic: "Backend command authorization"
+    reflection: |
+      My US-06 contribution enforces the simulated operator/viewer roles in the backend
+      before remote actuator or automation commands are accepted. I also added an audit
+      path that records command outcomes without recording credentials. The backend checks
+      and access tests are represented by commit 46d200d.
+    evidence_refs:
+      - "backend-api/app/services/command_access.py"
+      - "backend-api/app/data/command_audit_repository.py"
+      - "backend-api/app/routes/actuator_routes.py"
+      - "backend-api/app/routes/automation_routes.py"
+      - "tests/test_access_alerts.py"
+
+  - topic: "Manual control and automation identity"
+    reflection: |
+      I separated the automation service's identity from a human operator's identity and
+      connected manual commands to the automation decision record. This helps distinguish
+      scheduled or automatic actions from an operator-requested action when reviewing
+      outcomes. Commit ff82827 contains this integration.
+    evidence_refs:
+      - "automation/recorder.py"
+      - "backend-api/app/services/command_access.py"
+      - "tests/test_time_rules.py"
+
+  - topic: "Operator feedback and outage evidence"
+    reflection: |
+      I added the dashboard role selector and visible not-authorized feedback, together
+      with alert presentation. I also recorded F-02 observations for a PostgreSQL write
+      interruption: the evidence distinguishes event A's failed write from event B's
+      successful processing after recovery. These changes are in commits 4b250f5 and
+      728aa5a. The role model is a local demonstration, not production authentication.
+    evidence_refs:
+      - "frontend-web/scripts/actuators.js"
+      - "frontend-web/scripts/alerts.js"
+      - "backend-api/app/services/alert_service.py"
+      - "evidence/debugging.yml"
+
+ai_entry_ids:
+  - "AI-6704860010-01"
+  - "AI-6704860010-02"
+  - "AI-6704860010-03"
+  - "AI-6704860010-04"
+integrity_confirmation: true

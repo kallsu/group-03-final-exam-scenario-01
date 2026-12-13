@@ -1,29 +1,46 @@
-requirement_id: ""
-intended_user: ""
-activity: ""
-procedure: ""
-evidence_refs: []
+requirement_id: "S01-COST"
+intended_user: "Facilities manager"
+activity: "Automated occupancy-based lighting control in an intermittently occupied building room"
+procedure: |
+  Replayed a deterministic 60-minute simulation with a 100 W room lighting fixture,
+  occupied from minute 0 to 35 and unoccupied from minute 35 to 60. The baseline leaves
+  the light on for all 60 minutes (100.0 Wh). The prototype applies the S01 five-minute
+  empty-room timeout and switches the light off at minute 40, running for 40 minutes
+  (66.67 Wh). This saves 20 minutes of lighting and 33.33 Wh per simulated episode.
+evidence_refs:
+  - "tools/cost_compare.py"
+  - "automation/energy_rules.py"
+  - "automation/time_rules.py"
+  - "tests/test_energy.py"
+  - "tests/test_time_rules.py"
 baseline:
-  value:
-  unit: ""
-  source: ""
-  kind: ""
+  value: 100.0
+  unit: "Wh"
+  source: "Replayable 60-minute S01-COST simulation using a 100 W fixture for 60 minutes."
+  kind: "simulated"
 prototype:
-  value:
-  unit: ""
-  source: ""
-  kind: ""
+  value: 66.67
+  unit: "Wh"
+  source: "Replayable 60-minute S01-COST simulation using a 100 W fixture, switched off at minute 40 after the five-minute vacancy delay."
+  kind: "simulated"
 one_time_cost:
-  value:
-  currency: ""
-  source: ""
+  value: 680.0
+  currency: "THB"
+  source: "Estimated per-room hardware BOM: Sonoff Basic R2 relay (265 THB) plus Sonoff SNZB-03 PIR sensor (about 415 THB, converted from GBP 9.50 retail); excludes electrician labour, wiring accessories and shared gateway/server hardware."
 annual_operating_cost:
-  value:
-  currency: ""
-  source: ""
-assumptions: []
-difference:
-annual_benefit:
-annual_net_benefit:
-simple_payback_years:
-missing_inputs: []
+  value: 19.58
+  currency: "THB"
+  source: "Estimated 0.5 W continuous standby for one relay/sensor node (4.38 kWh/year) at 4.47 THB/kWh; no cloud subscription assumed because the broker and backend run locally."
+assumptions:
+  - "Baseline and prototype use the same 100 W load, 60-minute window, and vacancy start at minute 35."
+  - "Assume one 20-minute unattended vacancy event per working day for 260 working days per year; 0.03333 kWh per event gives 8.6658 kWh/year saved."
+  - "Use 4.47 THB/kWh, the Thailand ERC/MEA Type 2 small-business flat rate for Sep-Dec 2026 including Ft and VAT; estimated gross annual energy savings are 38.74 THB."
+  - "Estimated annual net benefit is 38.74 minus 19.58 = 19.16 THB; simple payback is 680 divided by 19.16 = 35.49 years for this single-fixture scenario."
+difference: 33.33
+annual_benefit: 38.74
+annual_net_benefit: 19.16
+simple_payback_years: 35.490605
+missing_inputs:
+  - "Licensed electrician installation labour and wiring accessories per room."
+  - "Measured multi-week occupancy data to replace the assumed one 20-minute unattended event per working day."
+  - "Shared electricity and maintenance allocation for the gateway, MQTT broker and database host."
