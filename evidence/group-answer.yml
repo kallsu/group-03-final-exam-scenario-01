@@ -1,50 +1,79 @@
-{
-  "requirement_id": "S01-COST",
-  "intended_user": "University facilities manager",
-  "activity": "Room A lighting: occupancy-based switch-off (US-03) compared with no automation",
-  "procedure": "python tools/s01_cost_compare.py replays the same 60-minute window, same 100 W light, same minute boundaries and the same occupancy timeline (occupied 0-35 min, empty 35-60 min) without automation (baseline) and through the real AutomationEngine + OccupancyTimeoutRule (prototype). The live S01-OCC run confirmed the 300 s timeout on the running stack.",
-  "evidence_refs": [
-    "tools/s01_cost_compare.py",
-    "tests/test_s01_energy.py",
-    "fixtures/scenario-cases.yml",
-    "automation/time_rules.py"
-  ],
-  "baseline": {
-    "value": 60,
-    "unit": "fixture-minutes",
-    "source": "tools/s01_cost_compare.py baseline replay",
-    "kind": "simulated"
-  },
-  "prototype": {
-    "value": 40,
-    "unit": "fixture-minutes",
-    "source": "tools/s01_cost_compare.py prototype replay",
-    "kind": "simulated"
-  },
-  "one_time_cost": {
-    "value": null,
-    "currency": "THB",
-    "source": "No sourced price for an occupancy sensor and switching relay yet"
-  },
-  "annual_operating_cost": {
-    "value": null,
-    "currency": "THB",
-    "source": "No estimate for maintenance or hosting yet"
-  },
-  "assumptions": [
-    "Light rated 100 W (LOAD_WATTS l1), so 20 fixture-minutes = 33.33 Wh per episode (simulated)",
-    "One such empty-room episode per room per teaching day, 200 teaching days per year (estimated, not measured)",
-    "Non-household average tariff 4.73 THB/kWh excluding VAT for Jan-Apr 2027 (Nation Thailand, 'Thai household power rates frozen, business tariffs rise in 2027'); a university is assumed to be a non-household user",
-    "Annual benefit per room = 20/60 h x 0.1 kW x 200 x 4.73 THB/kWh = 31.53 THB (estimated)"
-  ],
-  "difference": 20,
-  "annual_benefit": 31.53,
-  "annual_net_benefit": null,
-  "simple_payback_years": null,
-  "missing_inputs": [
-    "Installation cost of occupancy sensor and relay per room (THB, sourced)",
-    "Annual operating cost (THB)",
-    "Measured annual frequency of empty-room episodes",
-    "Without these, annual net benefit and simple payback are not supported"
-  ]
-}
+architecture: |
+  Simulated devices publish through the Gateway and MQTT broker. Ingestion validates and
+  transforms events before storing telemetry and trace records in PostgreSQL. The backend
+  API serves telemetry, registrations, actuator commands, automation state and alerts. The
+  automation service evaluates room rules and sends commands through the actuator path;
+  the dashboard displays room state, history, alerts and control results.
+requirements:
+  - id: "S01-TEMP"
+    implementation: "Room A temperature readings drive the US-01 cooling rule: cooling starts above 28 C and stops below 26 C, with Room B unaffected."
+    evidence_refs:
+      - "automation/rules.py"
+      - "automation/main.py"
+      - "tests/test_climate.py"
+  - id: "S01-HUM"
+    implementation: "Room B humidity readings drive US-02 ventilation above the 65% trigger; simulator feedback lowers the humidity."
+    evidence_refs:
+      - "devices/humidity_sensor.py"
+      - "automation/rules.py"
+      - "environment/environment.py"
+      - "tests/test_climate.py"
+  - id: "S01-OCC"
+    implementation: "US-03 tracks occupancy and light runtime, switching the light off after 300 seconds empty; the tests check the 299-second and 300-second boundary."
+    evidence_refs:
+      - "devices/occupancy_sensor.py"
+      - "devices/light.py"
+      - "automation/time_rules.py"
+      - "tests/test_time_rules.py"
+  - id: "S01-ENERGY"
+    implementation: "US-04 monitors room power and sheds a mapped discretionary load above 600 W while leaving essential loads on."
+    evidence_refs:
+      - "devices/power_meter.py"
+      - "devices/load.py"
+      - "automation/energy_rules.py"
+      - "tests/test_energy.py"
+  - id: "S01-SCHEDULE"
+    implementation: "US-05 applies opening and closing schedules with defined precedence and persists timestamped automation decisions."
+    evidence_refs:
+      - "automation/time_rules.py"
+      - "automation/recorder.py"
+      - "backend-api/app/data/automation_repository.py"
+      - "tests/test_time_rules.py"
+  - id: "S01-ACCESS"
+    implementation: "US-06 enforces the simulated operator/viewer roles at the backend, audits command outcomes without credentials, and presents denied-command feedback in the dashboard."
+    evidence_refs:
+      - "backend-api/app/services/command_access.py"
+      - "backend-api/app/data/command_audit_repository.py"
+      - "frontend-web/scripts/actuators.js"
+      - "tests/test_access_alerts.py"
+  - id: "S01-ALERT"
+    implementation: "US-07 raises stale-device and unconfirmed-command alerts, preserves an unknown outcome rather than reporting false success, and records recovery."
+    evidence_refs:
+      - "backend-api/app/services/alert_service.py"
+      - "frontend-web/scripts/alerts.js"
+      - "tests/test_access_alerts.py"
+  - id: "S01-COST"
+    implementation: "US-08 replays the same 60-minute occupancy timeline for baseline and prototype; the test records 60 versus 40 light-on minutes and compares their energy use."
+    evidence_refs:
+      - "tools/cost_compare.py"
+      - "tests/test_energy.py"
+      - "evidence/cost-benefit.yml"
+baseline_differences: |
+  The Lesson 11 baseline provides simulated devices, a Gateway, ingestion, PostgreSQL,
+  FastAPI and a dashboard. S01 adds humidity, occupancy and power behaviour; automated
+  climate, lighting, schedule and load-shedding rules; role-checked remote control; alerts;
+  and a replayable cost comparison.
+startup_refs:
+  - "README.md"
+  - "compose.yaml"
+  - "compose.external.yaml"
+responsible_data_handling: |
+  Evidence uses synthetic telemetry and device identities. Backend role checks deny viewer
+  commands, and command audit records avoid credentials. The role model is for the local
+  demonstration; do not use real personal data, credentials or physical equipment on the
+  public MQTT test path.
+limitations: |
+  Device and energy behaviour is simulated. The operator/viewer identity is a demo mechanism,
+  not production authentication. Cost projections use a replayed timeline and estimated
+  annual usage and hardware costs; real occupancy, installation and operating costs are not
+  measured.
