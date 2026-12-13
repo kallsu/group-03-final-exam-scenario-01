@@ -1,52 +1,40 @@
 student_id: "6704860015"
 reflections:
-  - topic: "Automation architecture"
+  - topic: "Automation engine and command dispatch"
     reflection: |
-      My main implementation contribution is the automation rule engine and HTTP
-      commander. The engine arbitrates between rules by priority, while the commander
-      provides a path for the service to issue actuator commands. I then added the US-01
-      temperature cooling rule and the US-02 Room B humidity ventilation rule with
-      simulator feedback. This work is represented by commits 96e7482, a047dbb and
-      369ebde.
+      My part is the shared rule engine and the HTTP commander (96e7482). Rules only
+      return decisions, and the engine picks a winner per device by priority: safety,
+      then manual override, schedule and sensor rules. It skips commands that match
+      the observed state and waits 10 seconds before resending the same one. The
+      commander sends commands through the backend API, so authorisation stays in
+      the backend instead of being repeated in the automation service.
     evidence_refs:
       - "automation/engine.py"
       - "automation/commander.py"
-      - "automation/rules.py"
-      - "automation/main.py"
-      - "automation/config.py"
       - "tests/test_automation_engine.py"
-      - "tests/test_climate.py"
-
-  - topic: "Rule decisions and actuator feedback"
+  - topic: "US-01 cooling and US-02 ventilation rules"
     reflection: |
-      The rule engine connects sensor readings to control actions: the temperature and
-      humidity rules evaluate their configured conditions, then the actuator/simulator
-      path provides feedback that can be checked. Keeping priority arbitration in the
-      engine makes competing decisions explicit instead of scattering precedence through
-      individual rules. The committed tests exercise engine behaviour and climate actions.
+      Both stories use one ThresholdRule. Cooling turns on above 28 C and off below
+      26 C, and Room B ventilation turns fan f3 on above 65 % humidity and off below
+      55 %. The gap between the two thresholds prevents rapid switching. The simulator
+      changes readings in response to the fan, which closes the control loop, but it
+      does not show how physical equipment would behave.
     evidence_refs:
-      - "automation/engine.py"
       - "automation/rules.py"
-      - "devices/fan.py"
       - "environment/environment.py"
-      - "tests/test_automation_engine.py"
-      - "tests/test_actuators.py"
-
-  - topic: "Integration and limitations"
-    reflection: |
-      The S01 automation service is part of a simulated building stack, so its successful
-      command path and feedback demonstrate the scenario but do not establish reliability
-      for physical equipment. The implementation and tests should be read together: the
-      service, actuator simulator and climate tests provide evidence for the automated
-      behaviours, while deployment and real-device safety would need separate validation.
-    evidence_refs:
-      - "automation/main.py"
-      - "actuators/main.py"
-      - "tests/test_actuators.py"
       - "tests/test_climate.py"
-
+  - topic: "Integration lesson and AI verification"
+    reflection: |
+      A test run on my US-02 commit (369ebde) by itself had 3 failures because fan f3
+      was not yet in that branch's device registry, which was added on another branch.
+      All 27 selected tests passed after the merge (a3ad7e6). This shows that AI-assisted
+      code and its tests need to be checked against the integrated project, and that
+      a feature spanning several owners' files is not complete until they are merged.
+    evidence_refs:
+      - "tests/test_climate.py"
+      - "tests/test_actuators.py"
+      - "configurations/device_registry.py"
 ai_entry_ids:
   - "AI-6704860015-01"
   - "AI-6704860015-02"
   - "AI-6704860015-03"
-integrity_confirmation: true
